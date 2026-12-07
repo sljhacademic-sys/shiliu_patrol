@@ -1100,7 +1100,7 @@
     const endDraw = () => {
       if (!isDrawing) return;
       isDrawing = false;
-      currentSignature = sigCanvas.toDataURL('image/png');
+      currentSignature = compressSignatureCanvas(sigCanvas);
       saveDraft();
     };
 
@@ -1132,6 +1132,36 @@
     hasSigned = false;
     updateSignatureStatusUI(false);
     saveDraft();
+  }
+
+  function compressSignatureCanvas(sourceCanvas) {
+    const out = document.createElement('canvas');
+    out.width = 360;
+    out.height = 110;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(sourceCanvas, 0, 0, out.width, out.height);
+    return out.toDataURL('image/jpeg', 0.72);
+  }
+
+  function compressSignatureDataUrl(dataUrl) {
+    return new Promise((resolve) => {
+      if (!dataUrl || dataUrl.length < 15000) { resolve(dataUrl || ''); return; }
+      const img = new Image();
+      img.onload = () => {
+        const out = document.createElement('canvas');
+        out.width = 360;
+        out.height = 110;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(img, 0, 0, out.width, out.height);
+        resolve(out.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = () => resolve('');
+      img.src = dataUrl;
+    });
   }
 
   function loadSignatureToCanvas(dataUrl) {
@@ -1190,11 +1220,15 @@
     const url = getGasUrl();
     if (!url) return { ok: false, reason: '未設定網址' };
     try {
+      const payloadRec = JSON.parse(JSON.stringify(recordObj));
+      if (payloadRec.signature && payloadRec.signature.length > 15000) {
+        payloadRec.signature = await compressSignatureDataUrl(payloadRec.signature);
+      }
       const res = await fetch(url, {
         method: 'POST',
         redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: 'save', record: recordObj })
+        body: JSON.stringify({ action: 'save', record: payloadRec })
       });
       const text = await res.text();
       const json = JSON.parse(text);
@@ -1223,7 +1257,13 @@
         savedRecords = Array.from(map.values()).sort((a, b) => (b.date + b.period).localeCompare(a.date + a.period));
         localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(savedRecords));
         renderRecords();
-        if (!silent) showToast(`☁️ 同步成功！共 ${savedRecords.length} 節巡堂紀錄`);
+
+        if (Array.isArray(json.officers) && json.officers.length > 0) {
+          patrolOfficers = json.officers;
+          localStorage.setItem(STORAGE_KEYS.OFFICERS, JSON.stringify(patrolOfficers));
+          renderOfficerUI();
+        }
+        if (!silent) showToast(`☁️ 同步成功！共 ${savedRecords.length} 節紀錄、${patrolOfficers.length} 位巡堂人員`);
       }
     } catch (err) {
       console.error('Cloud sync error:', err);
@@ -1642,7 +1682,25 @@
     sel.value = val || '';
   }
 
-  function addOfficer() {
+  async function pushOfficersToCloud() {
+    const url = getGasUrl();
+    if (!url) return false;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'save_officers', officers: patrolOfficers })
+      });
+      const json = JSON.parse(await res.text());
+      return json && json.status === 'ok';
+    } catch (err) {
+      console.error('Officer sync error:', err);
+      return false;
+    }
+  }
+
+  async function addOfficer() {
     const input = document.getElementById('newOfficerInput');
     const name = input.value.trim();
     if (!name) { showToast('請先輸入或選取姓名'); return; }
@@ -1651,15 +1709,26 @@
     localStorage.setItem(STORAGE_KEYS.OFFICERS, JSON.stringify(patrolOfficers));
     input.value = '';
     renderOfficerUI();
-    showToast(`✅ 已新增巡堂人員：${name}`);
+    if (getGasUrl()) {
+      showToast(`☁️ 正在同步新增「${name}」至雲端...`);
+      const ok = await pushOfficersToCloud();
+      showToast(ok ? `✅ 已新增並同步雲端：${name}` : `⚠️ 本機已新增，但雲端同步失敗（請確認 Apps Script 已更新）`);
+    } else {
+      showToast(`✅ 已新增巡堂人員：${name}`);
+    }
   }
 
-  function removeOfficer(idx) {
+  async function removeOfficer(idx) {
     const removed = patrolOfficers[idx];
     patrolOfficers.splice(idx, 1);
     localStorage.setItem(STORAGE_KEYS.OFFICERS, JSON.stringify(patrolOfficers));
     renderOfficerUI();
-    showToast(`已移除：${removed}`);
+    if (getGasUrl()) {
+      const ok = await pushOfficersToCloud();
+      showToast(ok ? `✅ 已移除並同步雲端：${removed}` : `⚠️ 本機已移除，但雲端同步失敗`);
+    } else {
+      showToast(`已移除：${removed}`);
+    }
   }
 
   function openOfficerSettings() {
