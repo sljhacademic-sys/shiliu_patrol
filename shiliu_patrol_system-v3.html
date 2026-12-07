@@ -1,0 +1,1748 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>雲林縣立石榴國民中學｜班級與教師巡堂系統 v3</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<style>
+  :root {
+    --primary: #1e40af;
+    --primary-light: #eff6ff;
+    --primary-hover: #1d4ed8;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #cbd5e1;
+    --success: #15803d;
+    --success-bg: #dcfce7;
+    --info: #0369a1;
+    --info-bg: #e0f2fe;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --danger: #b91c1c;
+    --danger-bg: #fee2e2;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 88px;
+  }
+
+  /* Header & Nav */
+  .app-header {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb);
+    color: #fff;
+    padding: 12px 16px 0;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+  }
+  .header-top {
+    max-width: 1140px;
+    margin: 0 auto 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand-badge {
+    background: rgba(255,255,255,0.2);
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 500;
+  }
+  .brand-badge.cloud-on { background: #16a34a; color: #fff; }
+  .header-actions { display: flex; gap: 6px; align-items: center; }
+  .now-btn {
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.35);
+    color: #fff;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.15s;
+  }
+  .now-btn:hover { background: rgba(255,255,255,0.28); }
+
+  .nav-tabs {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .nav-tab {
+    flex: 1;
+    min-width: 105px;
+    max-width: 190px;
+    background: transparent;
+    border: none;
+    color: rgba(255,255,255,0.78);
+    padding: 9px 10px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .nav-tab:hover { color: #fff; }
+  .nav-tab.active {
+    color: #fff;
+    border-bottom-color: #fbbf24;
+    background: rgba(255,255,255,0.08);
+    border-radius: 6px 6px 0 0;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1140px;
+    margin: 14px auto;
+    padding: 0 12px;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* Card & Controls */
+  .panel-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    border: 1px solid #e2e8f0;
+    margin-bottom: 14px;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .field-group label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .field-group input, .field-group select, .field-group textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 0.92rem;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  .field-group input:focus, .field-group select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  /* Action Toolbar */
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px dashed #e2e8f0;
+  }
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 12px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #166534; }
+  .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+  .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+  .btn-amber { background: #d97706; color: #fff; }
+  .btn-amber:hover { background: #b45309; }
+  .btn-purple { background: #6d28d9; color: #fff; }
+  .btn-purple:hover { background: #5b21b6; }
+  .btn-danger-outline { background: #fff; border-color: #fca5a5; color: var(--danger); }
+  .btn-danger-outline:hover { background: var(--danger-bg); }
+  .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+  /* Grade Filter Bar */
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .grade-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+  .grade-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .grade-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .progress-info { font-size: 0.84rem; color: var(--muted); font-weight: 600; }
+
+  /* Class Cards */
+  .class-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(335px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .class-card {
+    background: var(--card);
+    border: 1px solid #e2e8f0;
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    transition: border-color 0.2s;
+  }
+  .class-card.is-filled { border-left: 4px solid var(--success); }
+  .class-card.is-alert { border-left: 4px solid var(--danger); background: #fffafa; }
+  .class-card.is-empty-period { background: #f8fafc; border-style: dashed; }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+  }
+  .class-info { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .class-badge {
+    background: #1e293b;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.94rem;
+    padding: 3px 9px;
+    border-radius: 6px;
+  }
+  .class-alias-hint { font-size: 0.72rem; opacity: 0.82; font-weight: 500; }
+  .subject-tag {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.84rem;
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+  .teacher-name { font-weight: 700; font-size: 0.95rem; color: var(--text); }
+  .sub-edit-btn {
+    background: transparent;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    padding: 3px 7px;
+    cursor: pointer;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  .sub-edit-btn:hover { background: #f1f5f9; color: var(--text); }
+
+  /* Option Rows */
+  .opt-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .opt-label { width: 38px; flex-shrink: 0; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+  .seg-group { display: flex; flex: 1; gap: 5px; }
+  .seg-btn {
+    flex: 1;
+    padding: 6px 3px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 6px;
+    font-size: 0.81rem;
+    font-weight: 600;
+    color: #334155;
+    cursor: pointer;
+    text-align: center;
+    font-family: inherit;
+    transition: all 0.12s;
+  }
+  .seg-btn:hover { background: #f8fafc; }
+  .seg-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .seg-btn.atm-優.active { background: #15803d; border-color: #15803d; color: #fff; }
+  .seg-btn.atm-良.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+  .seg-btn.atm-可.active { background: #d97706; border-color: #d97706; color: #fff; }
+  .seg-btn.atm-差.active { background: #dc2626; border-color: #dc2626; color: #fff; }
+
+  .note-wrap { margin-top: 8px; }
+  .note-input {
+    width: 100%;
+    padding: 6px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-family: inherit;
+  }
+  .quick-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .qtag {
+    font-size: 0.72rem;
+    padding: 2px 7px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    color: #475569;
+    cursor: pointer;
+  }
+  .qtag:hover { background: #e2e8f0; }
+
+  /* Signature Pad Card */
+  .sig-card {
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 16px;
+  }
+  .sig-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .sig-canvas-wrap {
+    border: 2px dashed #94a3b8;
+    border-radius: 8px;
+    background: #fcfcfd;
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #sigCanvas {
+    display: block;
+    width: 100%;
+    height: 150px;
+    cursor: crosshair;
+  }
+  .sig-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #cbd5e1;
+    font-size: 1.05rem;
+    font-weight: 600;
+    pointer-events: none;
+    user-select: none;
+  }
+  .sig-status-pill {
+    font-size: 0.78rem;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+    background: #f1f5f9;
+    color: var(--muted);
+  }
+  .sig-status-pill.signed { background: var(--success-bg); color: var(--success); }
+
+  /* Floating Save Bar */
+  .floating-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255,255,255,0.96);
+    backdrop-filter: blur(8px);
+    border-top: 1px solid #cbd5e1;
+    padding: 10px 16px;
+    z-index: 40;
+    box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+  }
+  .floating-inner {
+    max-width: 1140px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .draft-status { font-size: 0.8rem; color: var(--muted); }
+
+  /* Records & Lookup Tables */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-box {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+  .stat-num { font-size: 1.4rem; font-weight: 800; color: var(--primary); }
+  .stat-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+
+  .data-table-wrap { overflow-x: auto; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: #fff; }
+  .data-table th, .data-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+  .data-table th { background: #f8fafc; color: var(--muted); font-weight: 700; white-space: nowrap; }
+  .weekly-table th, .weekly-table td {
+    border: 1px solid #cbd5e1;
+    text-align: center;
+    vertical-align: middle;
+    padding: 6px 5px;
+    font-size: 0.82rem;
+  }
+  .weekly-table th { background: #eff6ff; color: #1e3a8a; }
+
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
+  .badge-優 { background: var(--success-bg); color: var(--success); }
+  .badge-良 { background: var(--info-bg); color: var(--info); }
+  .badge-可 { background: var(--warn-bg); color: var(--warn); }
+  .badge-差 { background: var(--danger-bg); color: var(--danger); }
+
+  /* Toast & Modal */
+  .toast {
+    position: fixed;
+    top: 72px;
+    right: 16px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
+    transition: all 0.25s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 90;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 420px;
+    padding: 18px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+  }
+  .modal-title { font-size: 1.05rem; font-weight: 700; margin: 0 0 12px; }
+
+  /* =========================================================
+     PRINT AREA (Exact A4 Portrait + Embedded Digital Signature)
+     ========================================================= */
+  #print-area { display: none; }
+
+  @media print {
+    @page { size: A4 portrait; margin: 10mm 11mm; }
+    body { background: #fff !important; padding: 0 !important; margin: 0 !important; color: #000 !important; }
+    .no-print { display: none !important; }
+    #print-area {
+      display: block !important;
+      width: 100%;
+      font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", "Microsoft JhengHei", serif;
+      color: #000;
+    }
+    .print-page { page-break-after: always; break-after: page; }
+    .print-page:last-child { page-break-after: auto; break-after: auto; }
+    .p-title { text-align: center; font-size: 18pt; font-weight: 700; letter-spacing: 2px; margin: 0 0 4px; }
+    .p-meta { display: flex; justify-content: space-between; align-items: flex-end; font-size: 11.5pt; margin-bottom: 5px; padding: 0 2px; }
+    .p-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5pt; }
+    .p-table th, .p-table td { border: 1px solid #000; text-align: center; vertical-align: middle; padding: 2px 3px; word-break: break-word; }
+    .p-table th { font-weight: 700; background: #f5f5f5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .p-subhead { font-size: 8.5pt; line-height: 1.25; font-weight: 400; }
+    .p-table tbody tr { height: 8.6mm; }
+    .p-note-cell { text-align: left !important; padding-left: 5px !important; font-size: 9.2pt; }
+    .p-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5pt;
+      padding: 0 4px;
+    }
+    .p-sign-item {
+      min-width: 24%;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .p-sig-img {
+      height: 13mm;
+      max-width: 34mm;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-top: -2mm;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- App Header -->
+<header class="app-header no-print">
+  <div class="header-top">
+    <div class="brand">
+      <span>📋 雲林縣立石榴國民中學｜巡堂系統</span>
+      <span class="brand-badge" id="cloudBadge">本機模式</span>
+    </div>
+    <div class="header-actions">
+      <button class="now-btn" onclick="jumpToCurrentSlot()">🕒 目前節次</button>
+      <button class="now-btn" onclick="syncFromCloud()" id="headerSyncBtn" style="display:none;">🔄 雲端同步</button>
+    </div>
+  </div>
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('patrol', this)">📝 巡堂填報</button>
+    <button class="nav-tab" onclick="switchTab('records', this)">📊 紀錄與列印</button>
+    <button class="nav-tab" onclick="switchTab('lookup', this)">🔍 課表速查</button>
+    <button class="nav-tab" onclick="switchTab('settings', this)">⚙️ 雲端與課表</button>
+  </nav>
+</header>
+
+<main class="container no-print">
+
+  <!-- ==================== TAB 1: PATROL ENTRY ==================== -->
+  <section id="tab-patrol" class="tab-panel active">
+    <div class="panel-card">
+      <div class="controls-grid">
+        <div class="field-group">
+          <label>巡堂日期（自動連動星期）</label>
+          <input type="date" id="patrolDate" onchange="onDateChange()">
+        </div>
+        <div class="field-group">
+          <label>星期（連動課表）</label>
+          <select id="patrolDay" onchange="onScheduleKeyChange()">
+            <option value="星期一">星期一</option>
+            <option value="星期二">星期二</option>
+            <option value="星期三">星期三</option>
+            <option value="星期四">星期四</option>
+            <option value="星期五">星期五</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>節次（連動課表）</label>
+          <select id="patrolPeriod" onchange="onScheduleKeyChange()">
+            <option value="第0節">第0節（早自習）</option>
+            <option value="第1節">第1節</option>
+            <option value="第2節">第2節</option>
+            <option value="第3節">第3節</option>
+            <option value="第4節">第4節</option>
+            <option value="第5節">第5節</option>
+            <option value="第6節">第6節</option>
+            <option value="第7節">第7節</option>
+            <option value="第8節">第8節</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>巡堂人員</label>
+          <input type="text" id="patrolOfficer" list="teacherDataList" placeholder="請輸入或選取姓名" oninput="saveDraft()">
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="btn-group">
+          <button class="btn btn-amber" onclick="applyDefaultNormal()">⚡ 一鍵預設（教／講／良）</button>
+          <button class="btn btn-purple" onclick="scrollToSignature()">✍️ 螢幕簽名</button>
+          <button class="btn btn-danger-outline" onclick="clearCurrentForm()">🗑️ 清空本節</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-outline" onclick="printSingleForm('blank')">🖨️ 列印空白表</button>
+          <button class="btn btn-outline" onclick="printWholeDayBlank()">📑 整日空白表(1~8節)</button>
+          <button class="btn btn-primary" onclick="printSingleForm('filled')">🖨️ 匯出／列印核章表</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <div class="grade-pills">
+        <button class="grade-pill active" onclick="setGradeFilter('ALL', this)">全部 (21)</button>
+        <button class="grade-pill" onclick="setGradeFilter('9', this)">九年級</button>
+        <button class="grade-pill" onclick="setGradeFilter('8', this)">八年級</button>
+        <button class="grade-pill" onclick="setGradeFilter('7', this)">七年級</button>
+        <button class="grade-pill" onclick="setGradeFilter('SPEC', this)">907/807/707 (學)</button>
+      </div>
+      <div class="progress-info" id="progressInfo">已填報：0 / 21 班</div>
+    </div>
+
+    <div id="classList" class="class-list"></div>
+
+    <!-- On-Screen Signature Pad -->
+    <div class="sig-card" id="signatureSection">
+      <div class="sig-header">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:0.98rem;">✍️ 巡堂人員螢幕手寫簽名（選填）</strong>
+          <span class="sig-status-pill" id="sigStatusPill">尚未簽名（列印後可紙本手簽）</span>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearSignature()">🧹 清除重簽</button>
+        </div>
+      </div>
+      <div class="sig-canvas-wrap">
+        <canvas id="sigCanvas"></canvas>
+        <div class="sig-placeholder" id="sigPlaceholder">請用手指或滑鼠在此簽名（若欲印出後紙本簽名，保持空白即可）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: RECORDS & PRINT ==================== -->
+  <section id="tab-records" class="tab-panel">
+    <div class="stats-grid" id="recordStats"></div>
+
+    <div class="panel-card">
+      <div class="controls-grid">
+        <div class="field-group">
+          <label>依班級篩選</label>
+          <select id="filterClass" onchange="renderRecords()">
+            <option value="">全部班級</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>依教師姓名搜尋</label>
+          <input type="text" id="filterTeacher" list="teacherDataList" placeholder="輸入或選取教師..." oninput="renderRecords()">
+        </div>
+        <div class="field-group">
+          <label>依上課氛圍篩選</label>
+          <select id="filterAtm" onchange="renderRecords()">
+            <option value="">全部氛圍</option>
+            <option value="優">優</option>
+            <option value="良">良</option>
+            <option value="可">可</option>
+            <option value="差">差（異常關注）</option>
+          </select>
+        </div>
+        <div class="field-group" style="display:flex; align-items:flex-end; gap:6px;">
+          <button class="btn btn-primary" style="flex:1;" onclick="syncFromCloud()">🔄 同步雲端</button>
+          <button class="btn btn-success" style="flex:1;" onclick="exportRecordsCSV()">📥 匯出CSV</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h3 style="margin:0 0 10px; font-size:1rem;">🗂️ 已存檔巡堂節次（可直接列印核章表或另存 PDF）</h3>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>星期／節次</th>
+              <th>巡堂人員</th>
+              <th>簽名狀態</th>
+              <th>已巡班數</th>
+              <th>異常(可/差)</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="sessionTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h3 style="margin:0 0 10px; font-size:1rem;">🔍 班級／教師個別巡堂明細</h3>
+      <div class="data-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>日期／節次</th>
+              <th>班級</th>
+              <th>科目</th>
+              <th>教師</th>
+              <th>地點</th>
+              <th>方式</th>
+              <th>氛圍</th>
+              <th>巡堂記錄</th>
+            </tr>
+          </thead>
+          <tbody id="detailTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: WEEKLY TIMETABLE LOOKUP ==================== -->
+  <section id="tab-lookup" class="tab-panel">
+    <div class="panel-card">
+      <h3 style="margin:0 0 10px; font-size:1.05rem;">🔍 班級／教師一週課表速查</h3>
+      <div class="controls-grid">
+        <div class="field-group">
+          <label>查詢模式</label>
+          <select id="lookupMode" onchange="onLookupModeChange()">
+            <option value="teacher">依教師姓名查詢</option>
+            <option value="class">依班級查詢</option>
+          </select>
+        </div>
+        <div class="field-group" id="lookupTeacherGroup">
+          <label>選擇或輸入教師</label>
+          <input type="text" id="lookupTeacherInput" list="teacherDataList" placeholder="例如：葉信良、楊峰榮..." oninput="renderWeeklyLookup()">
+        </div>
+        <div class="field-group" id="lookupClassGroup" style="display:none;">
+          <label>選擇班級</label>
+          <select id="lookupClassSelect" onchange="renderWeeklyLookup()"></select>
+        </div>
+      </div>
+      <div id="lookupResultWrap" class="data-table-wrap"></div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: CLOUD SYNC & TIMETABLE ==================== -->
+  <section id="tab-settings" class="tab-panel">
+    <div class="panel-card">
+      <h3 style="margin:0 0 8px; font-size:1.05rem;">☁️ Google Sheets 雲端多人同步設定</h3>
+      <p style="margin:0 0 10px; font-size:0.86rem; color:var(--muted);">
+        貼上部署好的 Google Apps Script 網頁應用程式網址（Web App URL），即可讓多位主任與行政人員在各自手機巡堂後，即時同步至同一份 Google 試算表，並於電腦端隨時列印核章。
+      </p>
+      <div class="field-group" style="margin-bottom:10px;">
+        <label>Google Apps Script Web App URL</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/...../exec">
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" onclick="saveGasSettings()">💾 儲存雲端網址並測試連線</button>
+        <button class="btn btn-outline" onclick="syncFromCloud()">🔄 立即從雲端拉取最新紀錄</button>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <h3 style="margin:0 0 8px; font-size:1.05rem;">📅 全校課表更新（支援排課系統 Excel 原檔直接匯入）</h3>
+      <p style="margin:0 0 12px; font-size:0.86rem; color:var(--muted);">
+        已內建 2026/12/05 全校排課資料（759 筆、21 班、60 位教師）。新學期直接上傳 <code>.xlsx</code> 或 <code>.csv</code> 即可一鍵更新。
+      </p>
+      <div class="btn-group" style="margin-bottom:12px;">
+        <label class="btn btn-primary" style="cursor:pointer;">
+          📤 上傳排課 Excel (.xlsx) 或 CSV
+          <input type="file" id="timetableFileInput" accept=".xlsx,.xls,.csv,.txt" style="display:none;" onchange="handleTimetableUpload(event)">
+        </label>
+        <button class="btn btn-outline" onclick="downloadTimetableCSV()">📥 匯出目前課表為 CSV</button>
+        <button class="btn btn-danger-outline" onclick="resetBuiltinTimetable()">🔄 還原內建全校課表</button>
+      </div>
+      <div id="timetableSummary" style="font-size:0.86rem; background:#f8fafc; padding:10px 12px; border-radius:8px; border:1px solid #e2e8f0;"></div>
+    </div>
+  </section>
+
+</main>
+
+<datalist id="teacherDataList"></datalist>
+
+<!-- Floating Bottom Bar -->
+<div class="floating-bar no-print" id="floatingBar">
+  <div class="floating-inner">
+    <div class="draft-status" id="draftStatus">💾 本機自動暫存中</div>
+    <div class="btn-group">
+      <button class="btn btn-outline btn-sm" onclick="printSingleForm('filled')">🖨️ 列印／存PDF</button>
+      <button class="btn btn-success" id="saveSessionBtn" onclick="saveCurrentSession()">✅ 儲存並同步紀錄</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal for Temporary Substitute -->
+<div class="modal-backdrop no-print" id="subModal">
+  <div class="modal-box">
+    <h3 class="modal-title" id="subModalTitle">臨時調代課微調</h3>
+    <p style="font-size:0.82rem; color:var(--muted); margin:0 0 12px;">此修改僅套用於「本次巡堂紀錄」，不會影響原本的固定全校課表。</p>
+    <div class="field-group" style="margin-bottom:10px;">
+      <label>實際上課科目</label>
+      <input type="text" id="subSubjectInput" placeholder="例如：自習、國文">
+    </div>
+    <div class="field-group" style="margin-bottom:14px;">
+      <label>實際任課／代課教師</label>
+      <input type="text" id="subTeacherInput" list="teacherDataList" placeholder="例如：王小明(代)">
+    </div>
+    <div class="btn-group" style="justify-content:flex-end;">
+      <button class="btn btn-outline" onclick="closeSubModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmSubModal()">套用微調</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast no-print" id="toast"></div>
+
+<!-- ==================== A4 PRINT AREA ==================== -->
+<section id="print-area"></section>
+
+<script>
+  // =========================================================================
+  // 【部署前設定】將您的 Google Apps Script 網頁應用程式網址貼在下方引號中，
+  // 上傳至 GitHub Pages / Google Sites 後，所有行政人員手機即自動連線！
+  // =========================================================================
+  const DEFAULT_GAS_URL = "";
+
+  const CLASS_ORDER = [
+    '901','902','903','904','905','906',
+    '801','802','803','804','805','806',
+    '701','702','703','704','705','706',
+    '907','807','707'
+  ];
+  const CLASS_ALIAS = { '9學': '907', '8學': '807', '7學': '707' };
+  const CLASS_REVERSE_HINT = { '907': '9學', '807': '8學', '707': '7學' };
+  const DAY_NUM_MAP = { 1: '星期一', 2: '星期二', 3: '星期三', 4: '星期四', 5: '星期五' };
+  const DAYS_LIST = ['星期一','星期二','星期三','星期四','星期五'];
+  const PERIODS_LIST = ['第0節','第1節','第2節','第3節','第4節','第5節','第6節','第7節','第8節'];
+
+  const BUILTIN_TIMETABLE = {"星期一|第1節":{"701":{"subject":"資訊媒體","teacher":"葉佳韻"},"702":{"subject":"國文","teacher":"郭秀雯"},"703":{"subject":"社會自主","teacher":"廖怡雲"},"704":{"subject":"數學自主","teacher":"徐子芹"},"705":{"subject":"數學","teacher":"楊峰榮"},"706":{"subject":"自然","teacher":"施宛昀"},"801":{"subject":"機電創客","teacher":"林秉庠"},"802":{"subject":"公民","teacher":"陳育萱"},"803":{"subject":"國文","teacher":"徐淑慧"},"804":{"subject":"自然","teacher":"李河順"},"805":{"subject":"國文","teacher":"黃雅昱"},"806":{"subject":"自然","teacher":"陳少軍"},"807":{"subject":"國文8","teacher":"許明容"},"901":{"subject":"英語","teacher":"楊芳琳"},"902":{"subject":"英語","teacher":"呂麗雪"},"903":{"subject":"英語","teacher":"陳欣鴻"},"904":{"subject":"國文","teacher":"鍾千玉"},"905":{"subject":"國文","teacher":"周瑜鈞"},"906":{"subject":"視覺藝術","teacher":"游黎郁"},"907":{"subject":"數學9","teacher":"許心慈"}},"星期一|第2節":{"701":{"subject":"資訊媒體","teacher":"葉佳韻"},"702":{"subject":"自然","teacher":"陳致仁"},"703":{"subject":"數學","teacher":"徐子芹"},"704":{"subject":"國文","teacher":"饒家瑜"},"705":{"subject":"英語","teacher":"戴聘"},"706":{"subject":"體育","teacher":"黃家畯"},"801":{"subject":"機電創客","teacher":"林秉庠"},"802":{"subject":"國文","teacher":"柯姳如"},"803":{"subject":"公民","teacher":"陳育萱"},"804":{"subject":"國文","teacher":"徐淑慧"},"805":{"subject":"資訊媒體","teacher":"郭安澤"},"806":{"subject":"生活導航","teacher":"廖慧貞"},"901":{"subject":"化工","teacher":"簡文卿"},"902":{"subject":"化工","teacher":"陳少軍"},"903":{"subject":"化工","teacher":"張隆欽"},"904":{"subject":"數學","teacher":"黃柏凱"},"905":{"subject":"數學","teacher":"潘冠宇"},"906":{"subject":"數學","teacher":"徐木貴"}},"星期一|第3節":{"701":{"subject":"數學","teacher":"楊峰榮"},"702":{"subject":"英語","teacher":"潘鈺漢"},"703":{"subject":"國文","teacher":"蕭育婷"},"704":{"subject":"資訊媒體","teacher":"鍾育潤"},"705":{"subject":"生活木作","teacher":"許瑀倢"},"706":{"subject":"輔導","teacher":"廖慧貞"},"707":{"subject":"數學7","teacher":"許心慈"},"801":{"subject":"數學","teacher":"徐子芹"},"802":{"subject":"數學","teacher":"黃譯萱"},"803":{"subject":"數學","teacher":"郭如惠"},"804":{"subject":"本土語","teacher":"郭秀雯"},"805":{"subject":"資訊媒體","teacher":"郭安澤"},"806":{"subject":"國文","teacher":"柯姳如"},"807":{"subject":"英語八","teacher":"莊景珽"},"901":{"subject":"體育","teacher":"高瑞駿"},"902":{"subject":"體育","teacher":"林柏青"},"903":{"subject":"國文","teacher":"徐美加"},"904":{"subject":"悅讀ING","teacher":"楊芳琳"},"905":{"subject":"悅讀ING","teacher":"陳欣鴻"},"906":{"subject":"悅讀ING","teacher":"呂麗雪"}},"星期一|第4節":{"701":{"subject":"國文","teacher":"徐淑慧"},"702":{"subject":"歷史","teacher":"黃致維"},"703":{"subject":"英語","teacher":"陳欣鴻"},"704":{"subject":"資訊媒體","teacher":"鍾育潤"},"705":{"subject":"生活木作","teacher":"許瑀倢"},"706":{"subject":"國文","teacher":"郭秀雯"},"707":{"subject":"國文7","teacher":"許心慈"},"801":{"subject":"視覺藝術","teacher":"游黎郁"},"802":{"subject":"自然自主","teacher":"李河順"},"803":{"subject":"自然","teacher":"張隆欽"},"804":{"subject":"英語","teacher":"潘鈺漢"},"805":{"subject":"英語","teacher":"楊芳琳"},"806":{"subject":"英語","teacher":"戴聘"},"901":{"subject":"數學","teacher":"黃柏凱"},"902":{"subject":"數學","teacher":"黃譯萱"},"903":{"subject":"數學","teacher":"楊峰榮"},"904":{"subject":"體育","teacher":"高瑞駿"},"905":{"subject":"體育","teacher":"黃家畯"},"906":{"subject":"體育","teacher":"林柏青"}},"星期一|第5節":{"701":{"subject":"英語","teacher":"戴聘"},"702":{"subject":"地理","teacher":"廖怡雲"},"703":{"subject":"生活木作","teacher":"許瑀倢"},"704":{"subject":"國文","teacher":"饒家瑜"},"705":{"subject":"國文","teacher":"蕭育婷"},"706":{"subject":"數學","teacher":"潘冠宇"},"801":{"subject":"自然","teacher":"簡文卿"},"802":{"subject":"機電創客","teacher":"林秉庠"},"803":{"subject":"化工","teacher":"陳少軍"},"804":{"subject":"公民","teacher":"陳育萱"},"805":{"subject":"機電創客","teacher":"黃慈雯"},"806":{"subject":"輔導","teacher":"廖慧貞"},"901":{"subject":"國文","teacher":"徐美加"},"902":{"subject":"國文","teacher":"鍾千玉"},"903":{"subject":"健康","teacher":"陳致仁"},"904":{"subject":"歷史","teacher":"張君莉"},"905":{"subject":"地理","teacher":"黃致維"},"906":{"subject":"國文自主","teacher":"周瑜鈞"}},"星期一|第6節":{"701":{"subject":"自然","teacher":"施宛昀"},"702":{"subject":"數學","teacher":"潘冠宇"},"703":{"subject":"生活木作","teacher":"許瑀倢"},"704":{"subject":"數學","teacher":"徐子芹"},"705":{"subject":"社會自主","teacher":"廖怡雲"},"706":{"subject":"公民","teacher":"陳育萱"},"801":{"subject":"國文","teacher":"黃雅昱"},"802":{"subject":"機電創客","teacher":"林秉庠"},"803":{"subject":"化工","teacher":"陳少軍"},"804":{"subject":"國文自主","teacher":"徐淑慧"},"805":{"subject":"機電創客","teacher":"黃慈雯"},"806":{"subject":"體育","teacher":"高瑞駿"},"901":{"subject":"悅讀ING","teacher":"楊芳琳"},"902":{"subject":"悅讀ING","teacher":"呂麗雪"},"903":{"subject":"悅讀ING","teacher":"陳欣鴻"},"904":{"subject":"國文自主","teacher":"鍾千玉"},"905":{"subject":"歷史","teacher":"張君莉"},"906":{"subject":"國文","teacher":"周瑜鈞"}},"星期一|第7節":{"701":{"subject":"社團","teacher":"李河順"},"702":{"subject":"社團","teacher":"許心慈"},"703":{"subject":"社團","teacher":"王秋閔"},"704":{"subject":"社團","teacher":"高瑞駿"},"705":{"subject":"社團","teacher":"黃家畯"},"706":{"subject":"社團","teacher":"郭秀雯"},"801":{"subject":"社團","teacher":"郭安澤"},"802":{"subject":"社團","teacher":"葉佳韻"},"803":{"subject":"社團","teacher":"游黎郁"},"804":{"subject":"社團","teacher":"林豐建"},"805":{"subject":"社團","teacher":"許明容"},"806":{"subject":"社團","teacher":"林柏青"},"901":{"subject":"社團","teacher":"許總傳"},"902":{"subject":"社團","teacher":"廖麟偉"},"903":{"subject":"社團","teacher":"張恬瑋"},"904":{"subject":"社團","teacher":"曾薰慧"},"905":{"subject":"社團","teacher":"林晉旭"},"906":{"subject":"社團","teacher":"杜唯楨"}},"星期一|第8節":{"701":{"subject":"社團","teacher":"李河順"},"702":{"subject":"社團","teacher":"許心慈"},"703":{"subject":"社團","teacher":"王秋閔"},"704":{"subject":"社團","teacher":"高瑞駿"},"705":{"subject":"社團","teacher":"黃家畯"},"706":{"subject":"社團","teacher":"郭秀雯"},"801":{"subject":"社團","teacher":"郭安澤"},"802":{"subject":"社團","teacher":"葉佳韻"},"803":{"subject":"社團","teacher":"游黎郁"},"804":{"subject":"社團","teacher":"林豐建"},"805":{"subject":"社團","teacher":"許明容"},"806":{"subject":"社團","teacher":"林柏青"},"901":{"subject":"社團","teacher":"許總傳"},"902":{"subject":"社團","teacher":"廖麟偉"},"903":{"subject":"社團","teacher":"張恬瑋"},"904":{"subject":"社團","teacher":"曾薰慧"},"905":{"subject":"社團","teacher":"林晉旭"},"906":{"subject":"社團","teacher":"杜唯楨"}},"星期二|第1節":{"701":{"subject":"英語","teacher":"戴聘"},"702":{"subject":"輔導","teacher":"廖慧貞"},"703":{"subject":"自然","teacher":"陳致仁"},"704":{"subject":"英語","teacher":"潘鈺漢"},"705":{"subject":"數學","teacher":"楊峰榮"},"706":{"subject":"自然自主","teacher":"施宛昀"},"801":{"subject":"國文","teacher":"黃雅昱"},"802":{"subject":"地理","teacher":"黃致維"},"803":{"subject":"國文","teacher":"徐淑慧"},"804":{"subject":"數學","teacher":"黃譯萱"},"805":{"subject":"數學","teacher":"鍾育潤"},"806":{"subject":"數學","teacher":"徐子芹"},"807":{"subject":"國文8","teacher":"許明容"},"901":{"subject":"自然","teacher":"簡文卿"},"902":{"subject":"自然","teacher":"陳少軍"},"903":{"subject":"自然","teacher":"張隆欽"},"904":{"subject":"數學","teacher":"黃柏凱"},"905":{"subject":"數學","teacher":"潘冠宇"},"906":{"subject":"數學","teacher":"徐木貴"}},"星期二|第2節":{"701":{"subject":"機電創客","teacher":"林秉庠"},"702":{"subject":"國文自主","teacher":"郭秀雯"},"703":{"subject":"歷史","teacher":"黃致維"},"704":{"subject":"數學","teacher":"徐子芹"},"705":{"subject":"國文自主","teacher":"蕭育婷"},"706":{"subject":"生活木作","teacher":"許瑀倢"},"801":{"subject":"歷史","teacher":"張君莉"},"802":{"subject":"社會自主","teacher":"陳育萱"},"803":{"subject":"自然","teacher":"張隆欽"},"804":{"subject":"悅讀ING","teacher":"王健誠"},"805":{"subject":"輔導","teacher":"廖慧貞"},"806":{"subject":"化工","teacher":"陳少軍"},"901":{"subject":"英語","teacher":"楊芳琳"},"902":{"subject":"英語","teacher":"呂麗雪"},"903":{"subject":"英語","teacher":"陳欣鴻"},"904":{"subject":"國文","teacher":"鍾千玉"},"905":{"subject":"公民","teacher":"王惠足"},"906":{"subject":"國文","teacher":"周瑜鈞"},"907":{"subject":"數學9","teacher":"許心慈"}},"星期二|第3節":{"701":{"subject":"機電創客","teacher":"林秉庠"},"702":{"subject":"英語自主","teacher":"潘鈺漢"},"703":{"subject":"國文","teacher":"蕭育婷"},"704":{"subject":"悅讀ING","teacher":"施瑛琴"},"705":{"subject":"自然","teacher":"陳致仁"},"706":{"subject":"生活木作","teacher":"許瑀倢"},"707":{"subject":"數學7","teacher":"許心慈"},"801":{"subject":"資訊媒體","teacher":"葉佳韻"},"802":{"subject":"生活導航","teacher":"黃雅昱"},"803":{"subject":"資訊媒體","teacher":"郭安澤"},"804":{"subject":"國文","teacher":"徐淑慧"},"805":{"subject":"體育","teacher":"高瑞駿"},"806":{"subject":"化工","teacher":"陳少軍"},"901":{"subject":"國文","teacher":"徐美加"},"902":{"subject":"社會自主","teacher":"張君莉"},"903":{"subject":"體育","teacher":"林柏青"},"904":{"subject":"英語","teacher":"楊芳琳"},"905":{"subject":"英語","teacher":"陳欣鴻"},"906":{"subject":"英語","teacher":"呂麗雪"},"907":{"subject":"英語九","teacher":"莊景珽"}},"星期二|第4節":{"701":{"subject":"公民","teacher":"葉信良"},"702":{"subject":"體育","teacher":"高瑞駿"},"703":{"subject":"地理","teacher":"廖怡雲"},"704":{"subject":"國文","teacher":"饒家瑜"},"705":{"subject":"表演藝術","teacher":"蔡宜靜"},"706":{"subject":"數學自主","teacher":"潘冠宇"},"801":{"subject":"資訊媒體","teacher":"葉佳韻"},"802":{"subject":"國文","teacher":"柯姳如"},"803":{"subject":"資訊媒體","teacher":"郭安澤"},"804":{"subject":"生活導航","teacher":"杜唯楨"},"805":{"subject":"地理","teacher":"黃致維"},"806":{"subject":"悅讀ING","teacher":"王健誠"},"901":{"subject":"健康","teacher":"陳致仁"},"902":{"subject":"生活導航","teacher":"廖慧貞"},"903":{"subject":"國文","teacher":"徐美加"},"904":{"subject":"自然","teacher":"李河順"},"905":{"subject":"自然","teacher":"簡文卿"},"906":{"subject":"自然","teacher":"張隆欽"}},"星期二|第5節":{"701":{"subject":"國文","teacher":"徐淑慧"},"702":{"subject":"國文","teacher":"郭秀雯"},"703":{"subject":"自然自主","teacher":"陳致仁"},"704":{"subject":"公民","teacher":"葉信良"},"705":{"subject":"本土語","teacher":"汪紅英"},"706":{"subject":"自然","teacher":"施宛昀"},"707":{"subject":"英語七","teacher":"莊景珽"},"801":{"subject":"社會自主","teacher":"陳育萱"},"802":{"subject":"表演藝術","teacher":"蔡宜靜"},"803":{"subject":"悅讀ING","teacher":"王健誠"},"804":{"subject":"數學自主","teacher":"黃譯萱"},"805":{"subject":"數學自主","teacher":"鍾育潤"},"806":{"subject":"數學自主","teacher":"徐子芹"},"901":{"subject":"生活導航","teacher":"廖慧貞"},"902":{"subject":"國文","teacher":"鍾千玉"},"903":{"subject":"公民","teacher":"王惠足"},"904":{"subject":"視覺藝術","teacher":"游黎郁"},"905":{"subject":"國文","teacher":"周瑜鈞"},"906":{"subject":"社會自主","teacher":"張君莉"}},"星期二|第6節":{"701":{"subject":"數學","teacher":"楊峰榮"},"702":{"subject":"數學","teacher":"潘冠宇"},"703":{"subject":"悅讀ING","teacher":"施瑛琴"},"704":{"subject":"地理","teacher":"廖怡雲"},"705":{"subject":"體育","teacher":"高瑞駿"},"706":{"subject":"本土語","teacher":"汪紅英"},"707":{"subject":"國文7","teacher":"許心慈"},"801":{"subject":"數學","teacher":"徐子芹"},"802":{"subject":"數學","teacher":"黃譯萱"},"803":{"subject":"數學","teacher":"郭如惠"},"804":{"subject":"英語","teacher":"潘鈺漢"},"805":{"subject":"英語","teacher":"楊芳琳"},"806":{"subject":"英語","teacher":"戴聘"},"901":{"subject":"科技主題","teacher":"黃柏凱"},"902":{"subject":"科技主題","teacher":"許瑀倢"},"903":{"subject":"科技主題","teacher":"徐美加"},"904":{"subject":"科技主題","teacher":"杜唯楨"},"905":{"subject":"科技主題","teacher":"呂麗雪"},"906":{"subject":"科技主題","teacher":"郭安澤"}},"星期二|第7節":{"701":{"subject":"國文自主","teacher":"徐淑慧"},"702":{"subject":"資訊媒體","teacher":"鍾育潤"},"703":{"subject":"體育","teacher":"黃家畯"},"704":{"subject":"自然","teacher":"施宛昀"},"705":{"subject":"悅讀ING","teacher":"施瑛琴"},"706":{"subject":"英語","teacher":"陳欣鴻"},"801":{"subject":"英語","teacher":"戴聘"},"802":{"subject":"英語","teacher":"潘鈺漢"},"803":{"subject":"英語","teacher":"王健誠"},"804":{"subject":"自然自主","teacher":"李河順"},"805":{"subject":"自然","teacher":"張隆欽"},"806":{"subject":"公民","teacher":"陳育萱"},"807":{"subject":"數八","teacher":"莊景珽"},"901":{"subject":"科技主題","teacher":"黃柏凱"},"902":{"subject":"科技主題","teacher":"許瑀倢"},"903":{"subject":"科技主題","teacher":"徐美加"},"904":{"subject":"科技主題","teacher":"杜唯楨"},"905":{"subject":"科技主題","teacher":"呂麗雪"},"906":{"subject":"科技主題","teacher":"郭安澤"}},"星期二|第8節":{"701":{"subject":"社會自主","teacher":"廖怡雲"},"702":{"subject":"資訊媒體","teacher":"鍾育潤"},"703":{"subject":"英語自主","teacher":"陳欣鴻"},"704":{"subject":"本土語","teacher":"汪紅英"},"705":{"subject":"國文","teacher":"蕭育婷"},"706":{"subject":"國文","teacher":"郭秀雯"},"801":{"subject":"自然","teacher":"簡文卿"},"802":{"subject":"自然","teacher":"李河順"},"803":{"subject":"體育","teacher":"高瑞駿"},"804":{"subject":"地理","teacher":"黃致維"},"805":{"subject":"國文","teacher":"黃雅昱"},"806":{"subject":"國文","teacher":"柯姳如"},"807":{"subject":"數八","teacher":"莊景珽"},"901":{"subject":"科技主題","teacher":"黃柏凱"},"902":{"subject":"科技主題","teacher":"許瑀倢"},"903":{"subject":"科技主題","teacher":"徐美加"},"904":{"subject":"科技主題","teacher":"杜唯楨"},"905":{"subject":"科技主題","teacher":"呂麗雪"},"906":{"subject":"科技主題","teacher":"郭安澤"}},"星期三|第1節":{"701":{"subject":"健康","teacher":"廖怡雲"},"702":{"subject":"健康","teacher":"潘冠宇"},"703":{"subject":"健康","teacher":"蕭育婷"},"704":{"subject":"健康","teacher":"潘鈺漢"},"705":{"subject":"健康","teacher":"楊峰榮"},"706":{"subject":"健康","teacher":"林秉庠"},"801":{"subject":"健康","teacher":"簡文卿"},"802":{"subject":"健康","teacher":"柯姳如"},"803":{"subject":"健康","teacher":"游黎郁"},"804":{"subject":"健康","teacher":"楊芳琳"},"805":{"subject":"健康","teacher":"鍾育潤"},"806":{"subject":"健康","teacher":"陳少軍"},"901":{"subject":"輔導","teacher":"黃柏凱"},"902":{"subject":"輔導","teacher":"黃譯萱"},"903":{"subject":"輔導","teacher":"徐美加"},"904":{"subject":"輔導","teacher":"鍾千玉"},"905":{"subject":"輔導","teacher":"周瑜鈞"},"906":{"subject":"輔導","teacher":"呂麗雪"}},"星期三|第2節":{"701":{"subject":"本土語","teacher":"汪紅英"},"702":{"subject":"英語","teacher":"潘鈺漢"},"703":{"subject":"數學","teacher":"徐子芹"},"704":{"subject":"自然","teacher":"施宛昀"},"705":{"subject":"數學","teacher":"楊峰榮"},"706":{"subject":"國文","teacher":"郭秀雯"},"707":{"subject":"數學7","teacher":"許心慈"},"801":{"subject":"國文","teacher":"黃雅昱"},"802":{"subject":"體育","teacher":"高瑞駿"},"803":{"subject":"自然","teacher":"張隆欽"},"804":{"subject":"歷史","teacher":"張君莉"},"805":{"subject":"表演藝術","teacher":"蔡宜靜"},"806":{"subject":"社會自主","teacher":"陳育萱"},"901":{"subject":"悅讀ING","teacher":"楊芳琳"},"902":{"subject":"悅讀ING","teacher":"呂麗雪"},"903":{"subject":"悅讀ING","teacher":"陳欣鴻"},"904":{"subject":"數學","teacher":"黃柏凱"},"905":{"subject":"數學","teacher":"潘冠宇"},"906":{"subject":"數學","teacher":"徐木貴"}},"星期三|第3節":{"701":{"subject":"英語自主","teacher":"戴聘"},"702":{"subject":"社會自主","teacher":"廖怡雲"},"703":{"subject":"生活導航","teacher":"陳育萱"},"704":{"subject":"機電創客","teacher":"杜唯楨"},"705":{"subject":"國文","teacher":"蕭育婷"},"706":{"subject":"資訊媒體","teacher":"鍾育潤"},"801":{"subject":"輔導","teacher":"廖慧貞"},"802":{"subject":"國文","teacher":"柯姳如"},"803":{"subject":"國文","teacher":"徐淑慧"},"804":{"subject":"機電創客","teacher":"黃慈雯"},"805":{"subject":"自然","teacher":"張隆欽"},"806":{"subject":"表演藝術","teacher":"蔡宜靜"},"901":{"subject":"國文","teacher":"徐美加"},"902":{"subject":"國文自主","teacher":"鍾千玉"},"903":{"subject":"科技專題","teacher":"郭安澤"},"904":{"subject":"健康","teacher":"陳致仁"},"905":{"subject":"社會自主","teacher":"張君莉"},"906":{"subject":"科技專題","teacher":"許瑀倢"}},"星期三|第4節":{"701":{"subject":"自然","teacher":"施宛昀"},"702":{"subject":"國文","teacher":"郭秀雯"},"703":{"subject":"本土語","teacher":"汪紅英"},"704":{"subject":"機電創客","teacher":"杜唯楨"},"705":{"subject":"英語自主","teacher":"戴聘"},"706":{"subject":"資訊媒體","teacher":"鍾育潤"},"801":{"subject":"數學","teacher":"徐子芹"},"802":{"subject":"數學","teacher":"黃譯萱"},"803":{"subject":"數學","teacher":"郭如惠"},"804":{"subject":"機電創客","teacher":"黃慈雯"},"805":{"subject":"國文自主","teacher":"黃雅昱"},"806":{"subject":"自然","teacher":"陳少軍"},"807":{"subject":"英語八","teacher":"莊景珽"},"901":{"subject":"體育","teacher":"高瑞駿"},"902":{"subject":"視覺藝術","teacher":"游黎郁"},"903":{"subject":"科技專題","teacher":"郭安澤"},"904":{"subject":"地理","teacher":"黃致維"},"905":{"subject":"生活導航","teacher":"廖慧貞"},"906":{"subject":"科技專題","teacher":"許瑀倢"}},"星期三|第5節":{"701":{"subject":"數學","teacher":"楊峰榮"},"702":{"subject":"本土語","teacher":"汪紅英"},"703":{"subject":"自然","teacher":"陳致仁"},"704":{"subject":"國文","teacher":"饒家瑜"},"705":{"subject":"地理","teacher":"廖怡雲"},"706":{"subject":"生活導航","teacher":"陳育萱"},"707":{"subject":"國文7","teacher":"許心慈"},"801":{"subject":"表演藝術","teacher":"蔡宜靜"},"802":{"subject":"歷史","teacher":"張君莉"},"803":{"subject":"本土語","teacher":"郭秀雯"},"804":{"subject":"國文","teacher":"徐淑慧"},"805":{"subject":"國文","teacher":"黃雅昱"},"806":{"subject":"國文","teacher":"柯姳如"},"807":{"subject":"國文8","teacher":"許明容"},"901":{"subject":"公民","teacher":"王惠足"},"902":{"subject":"國文","teacher":"鍾千玉"},"903":{"subject":"國文自主","teacher":"徐美加"},"904":{"subject":"自然","teacher":"李河順"},"905":{"subject":"自然","teacher":"簡文卿"},"906":{"subject":"自然","teacher":"張隆欽"}},"星期三|第6節":{"701":{"subject":"自然自主","teacher":"施宛昀"},"702":{"subject":"生活導航","teacher":"陳育萱"},"703":{"subject":"英語","teacher":"陳欣鴻"},"704":{"subject":"體育","teacher":"林豐建"},"705":{"subject":"機電創客","teacher":"林秉庠"},"706":{"subject":"社會自主","teacher":"廖怡雲"},"801":{"subject":"生活導航","teacher":"黃雅昱"},"802":{"subject":"視覺藝術","teacher":"游黎郁"},"803":{"subject":"表演藝術","teacher":"蔡宜靜"},"804":{"subject":"體育","teacher":"高瑞駿"},"805":{"subject":"生活導航","teacher":"戴聘"},"806":{"subject":"本土語","teacher":"郭秀雯"},"901":{"subject":"自然","teacher":"簡文卿"},"902":{"subject":"自然","teacher":"陳少軍"},"903":{"subject":"自然","teacher":"張隆欽"},"904":{"subject":"國文","teacher":"鍾千玉"},"905":{"subject":"國文","teacher":"周瑜鈞"},"906":{"subject":"生活導航","teacher":"廖慧貞"}},"星期三|第7節":{"701":{"subject":"國文","teacher":"徐淑慧"},"702":{"subject":"自然","teacher":"陳致仁"},"703":{"subject":"國文","teacher":"蕭育婷"},"704":{"subject":"英語","teacher":"潘鈺漢"},"705":{"subject":"機電創客","teacher":"林秉庠"},"706":{"subject":"數學","teacher":"潘冠宇"},"707":{"subject":"英語七","teacher":"莊景珽"},"801":{"subject":"體育","teacher":"高瑞駿"},"802":{"subject":"自然","teacher":"李河順"},"803":{"subject":"歷史","teacher":"張君莉"},"804":{"subject":"數學","teacher":"黃譯萱"},"805":{"subject":"數學","teacher":"鍾育潤"},"806":{"subject":"數學","teacher":"徐子芹"},"901":{"subject":"地理","teacher":"黃致維"},"902":{"subject":"體育","teacher":"林柏青"},"903":{"subject":"國文","teacher":"徐美加"},"904":{"subject":"英語","teacher":"楊芳琳"},"905":{"subject":"英語","teacher":"陳欣鴻"},"906":{"subject":"英語","teacher":"呂麗雪"}},"星期三|第8節":{"701":{"subject":"體育","teacher":"林豐建"},"702":{"subject":"數學","teacher":"潘冠宇"},"703":{"subject":"數學自主","teacher":"徐子芹"},"704":{"subject":"生活導航","teacher":"陳育萱"},"705":{"subject":"輔導","teacher":"廖慧貞"},"706":{"subject":"歷史","teacher":"黃致維"},"801":{"subject":"英語自主","teacher":"戴聘"},"802":{"subject":"英語自主","teacher":"潘鈺漢"},"803":{"subject":"英語自主","teacher":"王健誠"},"804":{"subject":"自然","teacher":"李河順"},"805":{"subject":"視覺藝術","teacher":"游黎郁"},"806":{"subject":"體育","teacher":"高瑞駿"},"807":{"subject":"數八","teacher":"莊景珽"},"901":{"subject":"數學","teacher":"黃柏凱"},"902":{"subject":"數學","teacher":"黃譯萱"},"903":{"subject":"數學","teacher":"楊峰榮"},"904":{"subject":"公民","teacher":"王惠足"},"905":{"subject":"健康","teacher":"陳致仁"},"906":{"subject":"國文","teacher":"周瑜鈞"},"907":{"subject":"數學9","teacher":"許心慈"}},"星期四|第1節":{"701":{"subject":"音樂","teacher":"林孟璇"},"702":{"subject":"數學","teacher":"潘冠宇"},"703":{"subject":"資訊媒體","teacher":"鍾育潤"},"704":{"subject":"數學","teacher":"徐子芹"},"705":{"subject":"歷史","teacher":"黃致維"},"706":{"subject":"國文","teacher":"郭秀雯"},"801":{"subject":"自然","teacher":"簡文卿"},"802":{"subject":"輔導","teacher":"廖慧貞"},"803":{"subject":"自然自主","teacher":"張隆欽"},"804":{"subject":"社會自主","teacher":"陳育萱"},"805":{"subject":"國文","teacher":"黃雅昱"},"806":{"subject":"國文自主","teacher":"柯姳如"},"807":{"subject":"國文8","teacher":"許明容"},"901":{"subject":"數學","teacher":"黃柏凱"},"902":{"subject":"數學","teacher":"黃譯萱"},"903":{"subject":"數學","teacher":"楊峰榮"},"904":{"subject":"英語自主","teacher":"楊芳琳"},"905":{"subject":"英語自主","teacher":"陳欣鴻"},"906":{"subject":"英語自主","teacher":"呂麗雪"},"907":{"subject":"英語九","teacher":"莊景珽"}},"星期四|第2節":{"701":{"subject":"生活木作","teacher":"許瑀倢"},"702":{"subject":"音樂","teacher":"林孟璇"},"703":{"subject":"資訊媒體","teacher":"鍾育潤"},"704":{"subject":"英語","teacher":"潘鈺漢"},"705":{"subject":"自然自主","teacher":"陳致仁"},"706":{"subject":"英語自主","teacher":"陳欣鴻"},"801":{"subject":"悅讀ING","teacher":"王健誠"},"802":{"subject":"本土語","teacher":"郭秀雯"},"803":{"subject":"社會自主","teacher":"陳育萱"},"804":{"subject":"國文","teacher":"徐淑慧"},"805":{"subject":"化工","teacher":"陳少軍"},"806":{"subject":"國文","teacher":"柯姳如"},"901":{"subject":"國文","teacher":"徐美加"},"902":{"subject":"國文","teacher":"鍾千玉"},"903":{"subject":"體育","teacher":"林柏青"},"904":{"subject":"自然自主","teacher":"李河順"},"905":{"subject":"自然自主","teacher":"簡文卿"},"906":{"subject":"自然自主","teacher":"張隆欽"}},"星期四|第3節":{"701":{"subject":"生活木作","teacher":"許瑀倢"},"702":{"subject":"悅讀ING","teacher":"施瑛琴"},"703":{"subject":"國文","teacher":"蕭育婷"},"704":{"subject":"自然","teacher":"施宛昀"},"705":{"subject":"體育","teacher":"高瑞駿"},"706":{"subject":"數學","teacher":"潘冠宇"},"707":{"subject":"國文7","teacher":"許心慈"},"801":{"subject":"英語","teacher":"戴聘"},"802":{"subject":"英語","teacher":"潘鈺漢"},"803":{"subject":"英語","teacher":"王健誠"},"804":{"subject":"化工","teacher":"李河順"},"805":{"subject":"化工","teacher":"陳少軍"},"806":{"subject":"機電創客","teacher":"黃慈雯"},"807":{"subject":"英語八","teacher":"莊景珽"},"901":{"subject":"科技專題","teacher":"郭安澤"},"902":{"subject":"地理","teacher":"黃致維"},"903":{"subject":"社會自主","teacher":"張君莉"},"904":{"subject":"科技專題","teacher":"杜唯楨"},"905":{"subject":"音樂","teacher":"林孟璇"},"906":{"subject":"國文","teacher":"周瑜鈞"}},"星期四|第4節":{"701":{"subject":"自然","teacher":"施宛昀"},"702":{"subject":"自然","teacher":"陳致仁"},"703":{"subject":"輔導","teacher":"廖慧貞"},"704":{"subject":"國文","teacher":"饒家瑜"},"705":{"subject":"數學自主","teacher":"楊峰榮"},"706":{"subject":"悅讀ING","teacher":"施瑛琴"},"801":{"subject":"數學","teacher":"徐子芹"},"802":{"subject":"數學","teacher":"黃譯萱"},"803":{"subject":"數學","teacher":"郭如惠"},"804":{"subject":"化工","teacher":"李河順"},"805":{"subject":"公民","teacher":"陳育萱"},"806":{"subject":"機電創客","teacher":"黃慈雯"},"807":{"subject":"數八","teacher":"莊景珽"},"901":{"subject":"科技專題","teacher":"郭安澤"},"902":{"subject":"音樂","teacher":"林孟璇"},"903":{"subject":"視覺藝術","teacher":"游黎郁"},"904":{"subject":"科技專題","teacher":"杜唯楨"},"905":{"subject":"國文","teacher":"周瑜鈞"},"906":{"subject":"公民","teacher":"王惠足"}},"星期四|第5節":{"701":{"subject":"歷史","teacher":"黃致維"},"702":{"subject":"生活木作","teacher":"許瑀倢"},"703":{"subject":"機電創客","teacher":"林秉庠"},"704":{"subject":"社會自主","teacher":"廖怡雲"},"705":{"subject":"國文","teacher":"蕭育婷"},"706":{"subject":"國文自主","teacher":"郭秀雯"},"801":{"subject":"化工","teacher":"陳少軍"},"802":{"subject":"悅讀ING","teacher":"王健誠"},"803":{"subject":"國文","teacher":"徐淑慧"},"804":{"subject":"英語","teacher":"潘鈺漢"},"805":{"subject":"英語","teacher":"楊芳琳"},"806":{"subject":"英語","teacher":"戴聘"},"807":{"subject":"國文8","teacher":"許明容"},"901":{"subject":"國文自主","teacher":"徐美加"},"902":{"subject":"歷史","teacher":"張君莉"},"903":{"subject":"音樂","teacher":"林孟璇"},"904":{"subject":"數學","teacher":"黃柏凱"},"905":{"subject":"數學","teacher":"潘冠宇"},"906":{"subject":"數學","teacher":"徐木貴"}},"星期四|第6節":{"701":{"subject":"悅讀ING","teacher":"施瑛琴"},"702":{"subject":"生活木作","teacher":"許瑀倢"},"703":{"subject":"機電創客","teacher":"林秉庠"},"704":{"subject":"歷史","teacher":"黃致維"},"705":{"subject":"英語","teacher":"戴聘"},"706":{"subject":"英語","teacher":"陳欣鴻"},"801":{"subject":"化工","teacher":"陳少軍"},"802":{"subject":"國文","teacher":"柯姳如"},"803":{"subject":"體育","teacher":"高瑞駿"},"804":{"subject":"數學","teacher":"黃譯萱"},"805":{"subject":"數學","teacher":"鍾育潤"},"806":{"subject":"數學","teacher":"徐子芹"},"901":{"subject":"歷史","teacher":"張君莉"},"902":{"subject":"健康","teacher":"陳致仁"},"903":{"subject":"國文","teacher":"徐美加"},"904":{"subject":"國文","teacher":"鍾千玉"},"905":{"subject":"體育","teacher":"黃家畯"},"906":{"subject":"音樂","teacher":"林孟璇"}},"星期四|第7節":{"701":{"subject":"數學","teacher":"楊峰榮"},"702":{"subject":"國文","teacher":"郭秀雯"},"703":{"subject":"數學","teacher":"徐子芹"},"704":{"subject":"表演藝術","teacher":"蔡宜靜"},"705":{"subject":"自然","teacher":"陳致仁"},"706":{"subject":"音樂","teacher":"林孟璇"},"707":{"subject":"數學7","teacher":"許心慈"},"801":{"subject":"國文","teacher":"黃雅昱"},"802":{"subject":"資訊媒體","teacher":"葉佳韻"},"803":{"subject":"輔導","teacher":"廖慧貞"},"804":{"subject":"視覺藝術","teacher":"游黎郁"},"805":{"subject":"悅讀ING","teacher":"王健誠"},"806":{"subject":"資訊媒體","teacher":"郭安澤"},"901":{"subject":"英語自主","teacher":"楊芳琳"},"902":{"subject":"英語自主","teacher":"呂麗雪"},"903":{"subject":"英語自主","teacher":"陳欣鴻"},"904":{"subject":"自然","teacher":"李河順"},"905":{"subject":"自然","teacher":"簡文卿"},"906":{"subject":"自然","teacher":"張隆欽"},"907":{"subject":"英語九","teacher":"莊景珽"}},"星期四|第8節":{"701":{"subject":"國文","teacher":"徐淑慧"},"702":{"subject":"自然自主","teacher":"陳致仁"},"703":{"subject":"公民","teacher":"陳育萱"},"704":{"subject":"國文自主","teacher":"饒家瑜"},"705":{"subject":"音樂","teacher":"林孟璇"},"706":{"subject":"表演藝術","teacher":"蔡宜靜"},"801":{"subject":"體育","teacher":"高瑞駿"},"802":{"subject":"資訊媒體","teacher":"葉佳韻"},"803":{"subject":"生活導航","teacher":"戴聘"},"804":{"subject":"輔導","teacher":"廖慧貞"},"805":{"subject":"歷史","teacher":"張君莉"},"806":{"subject":"資訊媒體","teacher":"郭安澤"},"901":{"subject":"自然","teacher":"簡文卿"},"902":{"subject":"自然","teacher":"陳少軍"},"903":{"subject":"自然","teacher":"張隆欽"},"904":{"subject":"悅讀ING","teacher":"楊芳琳"},"905":{"subject":"悅讀ING","teacher":"陳欣鴻"},"906":{"subject":"悅讀ING","teacher":"呂麗雪"}},"星期五|第1節":{"701":{"subject":"英語","teacher":"戴聘"},"702":{"subject":"數學自主","teacher":"潘冠宇"},"703":{"subject":"國文","teacher":"蕭育婷"},"704":{"subject":"英語自主","teacher":"潘鈺漢"},"705":{"subject":"公民","teacher":"葉信良"},"706":{"subject":"自然","teacher":"施宛昀"},"707":{"subject":"英語七","teacher":"莊景珽"},"801":{"subject":"地理","teacher":"黃致維"},"802":{"subject":"國文自主","teacher":"柯姳如"},"803":{"subject":"視覺藝術","teacher":"游黎郁"},"804":{"subject":"表演藝術","teacher":"蔡宜靜"},"805":{"subject":"自然","teacher":"張隆欽"},"806":{"subject":"自然","teacher":"陳少軍"},"901":{"subject":"國文","teacher":"徐美加"},"902":{"subject":"科技專題","teacher":"郭安澤"},"903":{"subject":"歷史","teacher":"張君莉"},"904":{"subject":"音樂","teacher":"林孟璇"},"905":{"subject":"科技專題","teacher":"許瑀倢"},"906":{"subject":"健康","teacher":"陳致仁"}},"星期五|第2節":{"701":{"subject":"生活導航","teacher":"廖怡雲"},"702":{"subject":"機電創客","teacher":"林秉庠"},"703":{"subject":"表演藝術","teacher":"蔡宜靜"},"704":{"subject":"輔導","teacher":"廖慧貞"},"705":{"subject":"國文","teacher":"蕭育婷"},"706":{"subject":"國文","teacher":"郭秀雯"},"801":{"subject":"數學自主","teacher":"徐子芹"},"802":{"subject":"數學自主","teacher":"黃譯萱"},"803":{"subject":"數學自主","teacher":"郭如惠"},"804":{"subject":"英語自主","teacher":"潘鈺漢"},"805":{"subject":"英語自主","teacher":"楊芳琳"},"806":{"subject":"英語自主","teacher":"戴聘"},"807":{"subject":"國文8","teacher":"許明容"},"901":{"subject":"音樂","teacher":"林孟璇"},"902":{"subject":"科技專題","teacher":"郭安澤"},"903":{"subject":"地理","teacher":"黃致維"},"904":{"subject":"社會自主","teacher":"張君莉"},"905":{"subject":"科技專題","teacher":"許瑀倢"},"906":{"subject":"國文","teacher":"周瑜鈞"}},"星期五|第3節":{"701":{"subject":"國文","teacher":"徐淑慧"},"702":{"subject":"機電創客","teacher":"林秉庠"},"703":{"subject":"音樂","teacher":"林孟璇"},"704":{"subject":"自然自主","teacher":"施宛昀"},"705":{"subject":"數學","teacher":"楊峰榮"},"706":{"subject":"英語","teacher":"陳欣鴻"},"707":{"subject":"國文7","teacher":"許心慈"},"801":{"subject":"英語","teacher":"戴聘"},"802":{"subject":"英語","teacher":"潘鈺漢"},"803":{"subject":"英語","teacher":"王健誠"},"804":{"subject":"體育","teacher":"高瑞駿"},"805":{"subject":"本土語","teacher":"郭秀雯"},"806":{"subject":"視覺藝術","teacher":"游黎郁"},"807":{"subject":"數八","teacher":"莊景珽"},"901":{"subject":"自然自主","teacher":"簡文卿"},"902":{"subject":"自然自主","teacher":"陳少軍"},"903":{"subject":"自然自主","teacher":"張隆欽"},"904":{"subject":"數學自主","teacher":"黃柏凱"},"905":{"subject":"數學自主","teacher":"潘冠宇"},"906":{"subject":"數學自主","teacher":"徐木貴"}},"星期五|第4節":{"701":{"subject":"體育","teacher":"林豐建"},"702":{"subject":"體育","teacher":"高瑞駿"},"703":{"subject":"英語","teacher":"陳欣鴻"},"704":{"subject":"音樂","teacher":"林孟璇"},"705":{"subject":"生活導航","teacher":"陳育萱"},"706":{"subject":"地理","teacher":"廖怡雲"},"801":{"subject":"自然自主","teacher":"簡文卿"},"802":{"subject":"自然","teacher":"李河順"},"803":{"subject":"國文自主","teacher":"徐淑慧"},"804":{"subject":"數學","teacher":"黃譯萱"},"805":{"subject":"數學","teacher":"鍾育潤"},"806":{"subject":"數學","teacher":"徐子芹"},"807":{"subject":"英語八","teacher":"莊景珽"},"901":{"subject":"社會自主","teacher":"張君莉"},"902":{"subject":"公民","teacher":"王惠足"},"903":{"subject":"國文","teacher":"徐美加"},"904":{"subject":"國文","teacher":"鍾千玉"},"905":{"subject":"國文自主","teacher":"周瑜鈞"},"906":{"subject":"體育","teacher":"林柏青"}},"星期五|第5節":{"701":{"subject":"數學自主","teacher":"楊峰榮"},"702":{"subject":"表演藝術","teacher":"蔡宜靜"},"703":{"subject":"國文自主","teacher":"蕭育婷"},"704":{"subject":"生活木作","teacher":"許瑀倢"},"705":{"subject":"自然","teacher":"陳致仁"},"706":{"subject":"機電創客","teacher":"林秉庠"},"707":{"subject":"數學7","teacher":"許心慈"},"801":{"subject":"國文自主","teacher":"黃雅昱"},"802":{"subject":"國文","teacher":"柯姳如"},"803":{"subject":"機電創客","teacher":"黃慈雯"},"804":{"subject":"資訊媒體","teacher":"郭安澤"},"805":{"subject":"自然自主","teacher":"張隆欽"},"806":{"subject":"自然自主","teacher":"陳少軍"},"901":{"subject":"英語","teacher":"楊芳琳"},"902":{"subject":"英語","teacher":"呂麗雪"},"903":{"subject":"英語","teacher":"陳欣鴻"},"904":{"subject":"生活導航","teacher":"廖慧貞"},"905":{"subject":"視覺藝術","teacher":"游黎郁"},"906":{"subject":"地理","teacher":"黃致維"}},"星期五|第6節":{"701":{"subject":"地理","teacher":"廖怡雲"},"702":{"subject":"英語","teacher":"潘鈺漢"},"703":{"subject":"數學","teacher":"徐子芹"},"704":{"subject":"生活木作","teacher":"許瑀倢"},"705":{"subject":"資訊媒體","teacher":"鍾育潤"},"706":{"subject":"機電創客","teacher":"林秉庠"},"707":{"subject":"英語七","teacher":"莊景珽"},"801":{"subject":"本土語","teacher":"郭秀雯"},"802":{"subject":"體育","teacher":"高瑞駿"},"803":{"subject":"機電創客","teacher":"黃慈雯"},"804":{"subject":"資訊媒體","teacher":"郭安澤"},"805":{"subject":"社會自主","teacher":"陳育萱"},"806":{"subject":"國文","teacher":"柯姳如"},"901":{"subject":"數學","teacher":"黃柏凱"},"902":{"subject":"數學","teacher":"黃譯萱"},"903":{"subject":"數學","teacher":"楊峰榮"},"904":{"subject":"化工","teacher":"李河順"},"905":{"subject":"化工","teacher":"簡文卿"},"906":{"subject":"化工","teacher":"張隆欽"},"907":{"subject":"數學9","teacher":"許心慈"}},"星期五|第7節":{"701":{"subject":"表演藝術","teacher":"蔡宜靜"},"702":{"subject":"國文","teacher":"郭秀雯"},"703":{"subject":"自然","teacher":"陳致仁"},"704":{"subject":"數學","teacher":"徐子芹"},"705":{"subject":"資訊媒體","teacher":"鍾育潤"},"706":{"subject":"體育","teacher":"黃家畯"},"801":{"subject":"國文","teacher":"黃雅昱"},"802":{"subject":"化工","teacher":"陳少軍"},"803":{"subject":"地理","teacher":"黃致維"},"804":{"subject":"國文","teacher":"徐淑慧"},"805":{"subject":"體育","teacher":"高瑞駿"},"806":{"subject":"歷史","teacher":"張君莉"},"901":{"subject":"視覺藝術","teacher":"游黎郁"},"902":{"subject":"國文","teacher":"鍾千玉"},"903":{"subject":"生活導航","teacher":"廖慧貞"},"904":{"subject":"英語","teacher":"楊芳琳"},"905":{"subject":"英語","teacher":"陳欣鴻"},"906":{"subject":"英語","teacher":"呂麗雪"},"907":{"subject":"英語九","teacher":"莊景珽"}},"星期五|第8節":{"701":{"subject":"輔導","teacher":"廖慧貞"},"702":{"subject":"公民","teacher":"葉信良"},"703":{"subject":"體育","teacher":"黃家畯"},"704":{"subject":"體育","teacher":"林豐建"},"705":{"subject":"英語","teacher":"戴聘"},"706":{"subject":"數學","teacher":"潘冠宇"},"801":{"subject":"公民","teacher":"陳育萱"},"802":{"subject":"化工","teacher":"陳少軍"},"803":{"subject":"國文","teacher":"徐淑慧"},"804":{"subject":"自然","teacher":"李河順"},"805":{"subject":"國文","teacher":"黃雅昱"},"806":{"subject":"地理","teacher":"黃致維"},"901":{"subject":"數學自主","teacher":"黃柏凱"},"902":{"subject":"數學自主","teacher":"黃譯萱"},"903":{"subject":"數學自主","teacher":"楊峰榮"},"904":{"subject":"體育","teacher":"高瑞駿"},"905":{"subject":"國文","teacher":"周瑜鈞"},"906":{"subject":"歷史","teacher":"張君莉"},"907":{"subject":"數學9","teacher":"許心慈"}},"星期四|第0節":{"707":{"subject":"特殊需求","teacher":"許心慈"}}};
+  const BUILTIN_TEACHERS = ["呂麗雪","周瑜鈞","廖怡雲","廖慧貞","廖麟偉","張君莉","張恬瑋","張隆欽","徐子芹","徐木貴","徐淑慧","徐美加","戴聘","施宛昀","施瑛琴","曾薰慧","李河順","杜唯楨","林孟璇","林晉旭","林柏青","林秉庠","林豐建","柯姳如","楊峰榮","楊芳琳","汪紅英","游黎郁","潘冠宇","潘鈺漢","王健誠","王惠足","王秋閔","簡文卿","莊景珽","葉佳韻","葉信良","蔡宜靜","蕭育婷","許心慈","許明容","許瑀倢","許總傳","郭如惠","郭安澤","郭秀雯","鍾千玉","鍾育潤","陳少軍","陳欣鴻","陳育萱","陳致仁","饒家瑜","高瑞駿","黃家畯","黃慈雯","黃柏凱","黃致維","黃譯萱","黃雅昱"];
+
+  const STORAGE_KEYS = {
+    TIMETABLE: 'shiliu_patrol_timetable_v3',
+    RECORDS: 'shiliu_patrol_records_v3',
+    DRAFT: 'shiliu_patrol_draft_v3',
+    GAS_URL: 'shiliu_patrol_gas_url_v3'
+  };
+
+  const LOCATIONS = [
+    { val: '教', label: '教(教室)' },
+    { val: '戶', label: '戶(戶外)' },
+    { val: '板', label: '板(白板)' },
+    { val: '科', label: '科(專科)' }
+  ];
+  const METHODS = [
+    { val: '實驗(作)', short: '實驗(作)' },
+    { val: '考', short: '考(考試)' },
+    { val: '講', short: '講(講解)' },
+    { val: '其他', short: '其他' }
+  ];
+  const ATMOSPHERES = ['優', '良', '可', '差'];
+  const QUICK_NOTES = ['秩序良好', '學生專注', '學生趴睡', '臨時調代課', '空堂自習', '秩序待加強'];
+
+  let timetable = {};
+  let savedRecords = [];
+  let currentEntries = {};
+  let currentSignature = ''; // base64 PNG dataURL
+  let currentGradeFilter = 'ALL';
+  let editingSubClass = null;
+
+  // Signature canvas state
+  let sigCanvas, sigCtx, isDrawing = false, hasSigned = false;
+
+  function getGasUrl() {
+    return (localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL || '').trim();
+  }
+
+  function updateCloudUI() {
+    const url = getGasUrl();
+    const badge = document.getElementById('cloudBadge');
+    const syncBtn = document.getElementById('headerSyncBtn');
+    const saveBtn = document.getElementById('saveSessionBtn');
+    document.getElementById('gasUrlInput').value = url;
+
+    if (url) {
+      badge.textContent = '☁️ 雲端已連線';
+      badge.classList.add('cloud-on');
+      syncBtn.style.display = 'inline-block';
+      saveBtn.textContent = '✅ 儲存並同步雲端';
+    } else {
+      badge.textContent = '本機模式';
+      badge.classList.remove('cloud-on');
+      syncBtn.style.display = 'none';
+      saveBtn.textContent = '✅ 儲存本節紀錄';
+    }
+  }
+
+  function init() {
+    const storedTT = localStorage.getItem(STORAGE_KEYS.TIMETABLE);
+    timetable = storedTT ? JSON.parse(storedTT) : JSON.parse(JSON.stringify(BUILTIN_TIMETABLE));
+
+    const storedRec = localStorage.getItem(STORAGE_KEYS.RECORDS);
+    savedRecords = storedRec ? JSON.parse(storedRec) : [];
+
+    const filterClassEl = document.getElementById('filterClass');
+    const lookupClassEl = document.getElementById('lookupClassSelect');
+    CLASS_ORDER.forEach(c => {
+      const hint = CLASS_REVERSE_HINT[c] ? ` (${CLASS_REVERSE_HINT[c]})` : '';
+      const o1 = document.createElement('option'); o1.value = c; o1.textContent = c + ' 班' + hint; filterClassEl.appendChild(o1);
+      const o2 = document.createElement('option'); o2.value = c; o2.textContent = c + ' 班' + hint; lookupClassEl.appendChild(o2);
+    });
+
+    refreshTeacherDatalist();
+    initSignaturePad();
+    updateCloudUI();
+
+    const draftRaw = localStorage.getItem(STORAGE_KEYS.DRAFT);
+    if (draftRaw) {
+      try {
+        const draft = JSON.parse(draftRaw);
+        if (draft.date) document.getElementById('patrolDate').value = draft.date;
+        if (draft.day) document.getElementById('patrolDay').value = draft.day;
+        if (draft.period) document.getElementById('patrolPeriod').value = draft.period;
+        if (draft.officer) document.getElementById('patrolOfficer').value = draft.officer;
+        currentEntries = draft.entries || buildEntriesFromTimetable(draft.day || '星期一', draft.period || '第1節');
+        if (draft.signature) loadSignatureToCanvas(draft.signature);
+      } catch(e) {
+        jumpToCurrentSlot(true);
+      }
+    } else {
+      jumpToCurrentSlot(true);
+    }
+
+    renderClassCards();
+    renderRecords();
+    renderTimetableInfo();
+    renderWeeklyLookup();
+
+    // Auto-sync from cloud on load if configured
+    if (getGasUrl()) syncFromCloud(true);
+  }
+
+  // ==================== SIGNATURE PAD ====================
+  function initSignaturePad() {
+    sigCanvas = document.getElementById('sigCanvas');
+    sigCtx = sigCanvas.getContext('2d');
+    resizeSigCanvas();
+    window.addEventListener('resize', () => {
+      const prev = currentSignature;
+      resizeSigCanvas();
+      if (prev) loadSignatureToCanvas(prev);
+    });
+
+    const getPos = (e) => {
+      const rect = sigCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: clientX - rect.left, y: clientY - rect.top };
+    };
+
+    const startDraw = (e) => {
+      e.preventDefault();
+      isDrawing = true;
+      const pos = getPos(e);
+      sigCtx.beginPath();
+      sigCtx.moveTo(pos.x, pos.y);
+      if (!hasSigned) {
+        hasSigned = true;
+        updateSignatureStatusUI(true);
+      }
+    };
+    const moveDraw = (e) => {
+      if (!isDrawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      sigCtx.lineTo(pos.x, pos.y);
+      sigCtx.stroke();
+    };
+    const endDraw = () => {
+      if (!isDrawing) return;
+      isDrawing = false;
+      currentSignature = sigCanvas.toDataURL('image/png');
+      saveDraft();
+    };
+
+    sigCanvas.addEventListener('mousedown', startDraw);
+    sigCanvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    sigCanvas.addEventListener('touchstart', startDraw, { passive: false });
+    sigCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+    sigCanvas.addEventListener('touchend', endDraw);
+  }
+
+  function resizeSigCanvas() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = sigCanvas.getBoundingClientRect();
+    if (rect.width === 0) return;
+    sigCanvas.width = rect.width * ratio;
+    sigCanvas.height = rect.height * ratio;
+    sigCtx.scale(ratio, ratio);
+    sigCtx.lineWidth = 2.6;
+    sigCtx.lineCap = 'round';
+    sigCtx.lineJoin = 'round';
+    sigCtx.strokeStyle = '#0f172a';
+  }
+
+  function clearSignature() {
+    const rect = sigCanvas.getBoundingClientRect();
+    sigCtx.clearRect(0, 0, rect.width || sigCanvas.width, rect.height || sigCanvas.height);
+    currentSignature = '';
+    hasSigned = false;
+    updateSignatureStatusUI(false);
+    saveDraft();
+  }
+
+  function loadSignatureToCanvas(dataUrl) {
+    if (!dataUrl) { clearSignature(); return; }
+    const img = new Image();
+    img.onload = () => {
+      const rect = sigCanvas.getBoundingClientRect();
+      sigCtx.clearRect(0, 0, rect.width || sigCanvas.width, rect.height || sigCanvas.height);
+      sigCtx.drawImage(img, 0, 0, rect.width || 300, rect.height || 150);
+      currentSignature = dataUrl;
+      hasSigned = true;
+      updateSignatureStatusUI(true);
+    };
+    img.src = dataUrl;
+  }
+
+  function updateSignatureStatusUI(signed) {
+    const pill = document.getElementById('sigStatusPill');
+    const ph = document.getElementById('sigPlaceholder');
+    if (signed) {
+      pill.textContent = '✅ 已完成螢幕簽名（列印時自動帶入）';
+      pill.classList.add('signed');
+      ph.style.display = 'none';
+    } else {
+      pill.textContent = '尚未簽名（列印後可紙本手簽）';
+      pill.classList.remove('signed');
+      ph.style.display = 'flex';
+    }
+  }
+
+  function scrollToSignature() {
+    document.getElementById('signatureSection').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // ==================== CLOUD SYNC (GAS) ====================
+  function saveGasSettings() {
+    const url = document.getElementById('gasUrlInput').value.trim();
+    if (url && !url.startsWith('https://script.google.com/')) {
+      alert('請輸入正確的 Google Apps Script 網址（應以 https://script.google.com/ 開頭）');
+      return;
+    }
+    localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+    updateCloudUI();
+    if (url) {
+      syncFromCloud();
+    } else {
+      showToast('已切換回本機模式');
+    }
+  }
+
+  async function pushRecordToCloud(recordObj) {
+    const url = getGasUrl();
+    if (!url) return false;
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'save', record: recordObj })
+      });
+      const json = await res.json();
+      return json && json.status === 'ok';
+    } catch (err) {
+      console.error('Cloud push error:', err);
+      return false;
+    }
+  }
+
+  async function syncFromCloud(silent = false) {
+    const url = getGasUrl();
+    if (!url) {
+      if (!silent) showToast('尚未設定雲端網址，請至「⚙️ 雲端與課表」設定');
+      return;
+    }
+    if (!silent) showToast('🔄 正在從雲端同步巡堂紀錄...');
+    try {
+      const res = await fetch(url + '?action=list');
+      const json = await res.json();
+      if (json && json.status === 'ok' && Array.isArray(json.records)) {
+        // Merge cloud records with local records by session id
+        const map = new Map();
+        savedRecords.forEach(r => map.set(r.id, r));
+        json.records.forEach(r => map.set(r.id, r));
+        savedRecords = Array.from(map.values()).sort((a, b) => (b.date + b.period).localeCompare(a.date + a.period));
+        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(savedRecords));
+        renderRecords();
+        if (!silent) showToast(`☁️ 同步完成！共 ${savedRecords.length} 節巡堂紀錄`);
+      }
+    } catch (err) {
+      console.error('Cloud sync error:', err);
+      if (!silent) showToast('⚠️ 雲端同步失敗，目前顯示本機紀錄');
+    }
+  }
+
+  // ==================== CORE PATROL LOGIC ====================
+  function refreshTeacherDatalist() {
+    const tSet = new Set(BUILTIN_TEACHERS);
+    Object.values(timetable).forEach(slot => Object.values(slot).forEach(i => { if (i.teacher) tSet.add(i.teacher); }));
+    document.getElementById('teacherDataList').innerHTML = Array.from(tSet).sort().map(t => `<option value="${escapeHtml(t)}">`).join('');
+  }
+
+  function detectPeriodByTime(dateObj) {
+    const mins = dateObj.getHours() * 60 + dateObj.getMinutes();
+    if (mins < 8 * 60 + 15) return '第0節';
+    if (mins < 9 * 60 + 10) return '第1節';
+    if (mins < 10 * 60 + 5) return '第2節';
+    if (mins < 11 * 60 + 5) return '第3節';
+    if (mins < 12 * 60 + 5) return '第4節';
+    if (mins < 14 * 60 + 5) return '第5節';
+    if (mins < 15 * 60 + 0) return '第6節';
+    if (mins < 16 * 60 + 0) return '第7節';
+    return '第8節';
+  }
+
+  function jumpToCurrentSlot(silent = false) {
+    const now = new Date();
+    document.getElementById('patrolDate').value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    const dow = now.getDay();
+    const dayStr = (dow >= 1 && dow <= 5) ? DAY_NUM_MAP[dow] : '星期一';
+    const periodStr = detectPeriodByTime(now);
+    document.getElementById('patrolDay').value = dayStr;
+    document.getElementById('patrolPeriod').value = periodStr;
+    loadScheduleToCurrent();
+    renderClassCards();
+    saveDraft();
+    if (!silent) showToast(`🕒 已切換至 ${dayStr} ${periodStr}`);
+  }
+
+  function onDateChange() {
+    const val = document.getElementById('patrolDate').value;
+    if (val) {
+      const [y, m, d] = val.split('-').map(Number);
+      const dow = new Date(y, m - 1, d).getDay();
+      if (dow >= 1 && dow <= 5) {
+        const newDay = DAY_NUM_MAP[dow];
+        if (document.getElementById('patrolDay').value !== newDay) {
+          document.getElementById('patrolDay').value = newDay;
+          onScheduleKeyChange();
+          return;
+        }
+      }
+    }
+    saveDraft();
+  }
+
+  function buildEntriesFromTimetable(day, period) {
+    const slot = timetable[`${day}|${period}`] || {};
+    const entries = {};
+    CLASS_ORDER.forEach(cls => {
+      const info = slot[cls] || { subject: '', teacher: '' };
+      entries[cls] = { subject: info.subject || '', teacher: info.teacher || '', loc: '', method: '', atm: '', note: '', overridden: false };
+    });
+    return entries;
+  }
+
+  function loadScheduleToCurrent() {
+    currentEntries = buildEntriesFromTimetable(document.getElementById('patrolDay').value, document.getElementById('patrolPeriod').value);
+  }
+
+  function onScheduleKeyChange() {
+    loadScheduleToCurrent();
+    renderClassCards();
+    saveDraft();
+    const day = document.getElementById('patrolDay').value;
+    const period = document.getElementById('patrolPeriod').value;
+    const slotCount = timetable[`${day}|${period}`] ? Object.keys(timetable[`${day}|${period}`]).length : 0;
+    showToast(slotCount > 0 ? `已帶入 ${day} ${period} 課表（${slotCount} 班有排課）` : `${day} ${period} 目前無排課資料`);
+  }
+
+  function setGradeFilter(grade, btn) {
+    currentGradeFilter = grade;
+    document.querySelectorAll('.grade-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    renderClassCards();
+  }
+
+  function matchGrade(cls) {
+    if (currentGradeFilter === 'ALL') return true;
+    if (currentGradeFilter === 'SPEC') return cls.endsWith('07');
+    return cls.startsWith(currentGradeFilter) && !cls.endsWith('07');
+  }
+
+  function renderClassCards() {
+    const listEl = document.getElementById('classList');
+    listEl.innerHTML = '';
+    let filledCount = 0;
+    CLASS_ORDER.forEach(cls => {
+      const e = currentEntries[cls];
+      if (e && (e.loc || e.method || e.atm || e.note)) filledCount++;
+    });
+    document.getElementById('progressInfo').textContent = `已填報：${filledCount} / ${CLASS_ORDER.length} 班`;
+
+    CLASS_ORDER.filter(matchGrade).forEach(cls => {
+      const e = currentEntries[cls] || { subject:'', teacher:'', loc:'', method:'', atm:'', note:'' };
+      const isEmptyPeriod = !e.subject && !e.teacher;
+      const isFilled = !!(e.loc || e.method || e.atm || e.note);
+      const isAlert = e.atm === '差' || e.atm === '可';
+      const aliasHint = CLASS_REVERSE_HINT[cls] ? ` <span class="class-alias-hint">(${CLASS_REVERSE_HINT[cls]})</span>` : '';
+
+      const card = document.createElement('div');
+      card.className = `class-card ${isEmptyPeriod ? 'is-empty-period' : ''} ${isAlert ? 'is-alert' : (isFilled ? 'is-filled' : '')}`;
+
+      const locBtns = LOCATIONS.map(l => `<button type="button" class="seg-btn ${e.loc === l.val ? 'active' : ''}" onclick="toggleField('${cls}', 'loc', '${l.val}')">${l.label}</button>`).join('');
+      const methodBtns = METHODS.map(m => `<button type="button" class="seg-btn ${e.method === m.val ? 'active' : ''}" onclick="toggleField('${cls}', 'method', '${m.val}')">${m.short}</button>`).join('');
+      const atmBtns = ATMOSPHERES.map(a => `<button type="button" class="seg-btn atm-${a} ${e.atm === a ? 'active' : ''}" onclick="toggleField('${cls}', 'atm', '${a}')">${a}</button>`).join('');
+      const qTags = QUICK_NOTES.map(t => `<span class="qtag" onclick="appendNote('${cls}', '${t}')">+ ${t}</span>`).join('');
+
+      card.innerHTML = `
+        <div class="card-head">
+          <div class="class-info">
+            <span class="class-badge">${cls}${aliasHint}</span>
+            ${e.subject ? `<span class="subject-tag">${escapeHtml(e.subject)}</span>` : `<span style="font-size:0.82rem;color:#94a3b8;">（無排課／空堂）</span>`}
+            <span class="teacher-name">${escapeHtml(e.teacher)}${e.overridden ? ' <small style="color:#d97706;">(調代)</small>' : ''}</span>
+          </div>
+          <button type="button" class="sub-edit-btn" onclick="openSubModal('${cls}')">✏️ 調代課</button>
+        </div>
+        <div class="opt-row"><span class="opt-label">地點</span><div class="seg-group">${locBtns}</div></div>
+        <div class="opt-row"><span class="opt-label">方式</span><div class="seg-group">${methodBtns}</div></div>
+        <div class="opt-row"><span class="opt-label">氛圍</span><div class="seg-group">${atmBtns}</div></div>
+        <div class="note-wrap">
+          <input type="text" class="note-input" placeholder="巡堂記錄備註..." value="${escapeHtml(e.note)}" oninput="updateNote('${cls}', this.value)">
+          <div class="quick-tags">${qTags}</div>
+        </div>
+      `;
+      listEl.appendChild(card);
+    });
+  }
+
+  function toggleField(cls, field, val) {
+    const e = currentEntries[cls];
+    e[field] = (e[field] === val) ? '' : val;
+    saveDraft();
+    renderClassCards();
+  }
+  function updateNote(cls, val) { currentEntries[cls].note = val; saveDraft(); }
+  function appendNote(cls, tag) {
+    const e = currentEntries[cls];
+    e.note = e.note ? (e.note.includes(tag) ? e.note : `${e.note}、${tag}`) : tag;
+    saveDraft();
+    renderClassCards();
+  }
+
+  function applyDefaultNormal() {
+    let count = 0;
+    CLASS_ORDER.forEach(cls => {
+      const e = currentEntries[cls];
+      if (e.subject || e.teacher) {
+        if (!e.loc) e.loc = '教';
+        if (!e.method) e.method = '講';
+        if (!e.atm) e.atm = '良';
+        count++;
+      }
+    });
+    saveDraft();
+    renderClassCards();
+    showToast(`已為 ${count} 個有排課班級套用預設值（教／講／良）`);
+  }
+
+  function clearCurrentForm() {
+    if (!confirm('確定要清空目前這一節的所有點選、備註與簽名嗎？')) return;
+    CLASS_ORDER.forEach(cls => {
+      currentEntries[cls].loc = ''; currentEntries[cls].method = ''; currentEntries[cls].atm = ''; currentEntries[cls].note = '';
+    });
+    clearSignature();
+    saveDraft();
+    renderClassCards();
+    showToast('已清空本節填報內容');
+  }
+
+  function openSubModal(cls) {
+    editingSubClass = cls;
+    const e = currentEntries[cls];
+    document.getElementById('subModalTitle').textContent = `${cls} 班｜臨時調代課微調`;
+    document.getElementById('subSubjectInput').value = e.subject;
+    document.getElementById('subTeacherInput').value = e.teacher;
+    document.getElementById('subModal').classList.add('open');
+  }
+  function closeSubModal() { document.getElementById('subModal').classList.remove('open'); editingSubClass = null; }
+  function confirmSubModal() {
+    if (!editingSubClass) return;
+    const e = currentEntries[editingSubClass];
+    e.subject = document.getElementById('subSubjectInput').value.trim();
+    e.teacher = document.getElementById('subTeacherInput').value.trim();
+    e.overridden = true;
+    closeSubModal();
+    saveDraft();
+    renderClassCards();
+    showToast('已更新本次巡堂的調代課資訊');
+  }
+
+  function saveDraft() {
+    const draft = {
+      date: document.getElementById('patrolDate').value,
+      day: document.getElementById('patrolDay').value,
+      period: document.getElementById('patrolPeriod').value,
+      officer: document.getElementById('patrolOfficer').value,
+      entries: currentEntries,
+      signature: currentSignature,
+      updatedAt: new Date().toLocaleTimeString('zh-TW', { hour12: false })
+    };
+    localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+    document.getElementById('draftStatus').textContent = `💾 已暫存 (${draft.updatedAt})`;
+  }
+
+  async function saveCurrentSession() {
+    const date = document.getElementById('patrolDate').value;
+    const day = document.getElementById('patrolDay').value;
+    const period = document.getElementById('patrolPeriod').value;
+    const officer = document.getElementById('patrolOfficer').value.trim();
+    if (!date) { alert('請選擇巡堂日期'); return; }
+
+    const sessionId = `${date}|${day}|${period}`;
+    const recordObj = {
+      id: sessionId,
+      date, day, period, officer,
+      signature: currentSignature,
+      savedAt: new Date().toLocaleString('zh-TW'),
+      entries: JSON.parse(JSON.stringify(currentEntries))
+    };
+
+    const existingIdx = savedRecords.findIndex(r => r.id === sessionId);
+    if (existingIdx >= 0) {
+      if (!confirm(`已有 ${date} ${day} ${period} 的巡堂紀錄，是否覆蓋更新？`)) return;
+      savedRecords[existingIdx] = recordObj;
+    } else {
+      savedRecords.unshift(recordObj);
+    }
+
+    localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(savedRecords));
+    renderRecords();
+
+    if (getGasUrl()) {
+      showToast('☁️ 正在上傳至 Google 試算表...');
+      const ok = await pushRecordToCloud(recordObj);
+      showToast(ok ? `✅ 已儲存並同步至雲端（${date} ${period}）` : `⚠️ 本機已儲存，但雲端同步失敗（請檢查網路）`);
+    } else {
+      showToast(`✅ 已儲存於本機（${date} ${day} ${period}）`);
+    }
+  }
+
+  // ==================== PRINTING (With Digital Signature or Blank for Paper Sign) ====================
+  function formatRocDate(isoDate) {
+    if (!isoDate) return '___年___月___日';
+    const [y, m, d] = isoDate.split('-').map(Number);
+    return `${y - 1911} 年 ${m} 月 ${d} 日`;
+  }
+
+  function buildPrintPageHTML({ date, day, period, officer, entries, signature, mode }) {
+    const dateText = (mode === 'blank' && !date) ? '___年___月___日' : formatRocDate(date);
+    let officerHtml = '';
+    if (mode === 'filled') {
+      if (signature) {
+        officerHtml = `<img src="${signature}" class="p-sig-img" alt="巡堂人員簽名">`;
+      } else {
+        officerHtml = escapeHtml(officer || '');
+      }
+    }
+
+    const rowsHtml = CLASS_ORDER.map(cls => {
+      const e = entries[cls] || { subject:'', teacher:'', loc:'', method:'', atm:'', note:'' };
+      let locCol1 = '', locCol2 = '', methodTxt = '', atmTxt = '', noteTxt = '';
+      if (mode === 'filled') {
+        if (e.loc === '教' || e.loc === '戶') locCol1 = e.loc;
+        if (e.loc === '板' || e.loc === '科') locCol2 = e.loc;
+        methodTxt = e.method || '';
+        atmTxt = e.atm || '';
+        noteTxt = e.note || '';
+      }
+      return `
+        <tr>
+          <td><strong>${cls}</strong></td>
+          <td>${escapeHtml(e.subject)}</td>
+          <td>${escapeHtml(e.teacher)}</td>
+          <td>${escapeHtml(locCol1)}</td>
+          <td>${escapeHtml(locCol2)}</td>
+          <td>${escapeHtml(methodTxt)}</td>
+          <td><strong>${escapeHtml(atmTxt)}</strong></td>
+          <td class="p-note-cell">${escapeHtml(noteTxt)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div class="print-page">
+        <div class="p-title">雲林縣立石榴國民中學巡堂記錄表</div>
+        <div class="p-meta">
+          <div>${dateText}</div>
+          <div>${day} ${period}</div>
+        </div>
+        <table class="p-table">
+          <colgroup>
+            <col style="width: 7%;"><col style="width: 9%;"><col style="width: 10%;">
+            <col style="width: 9%;"><col style="width: 10%;"><col style="width: 14%;">
+            <col style="width: 10%;"><col style="width: 31%;">
+          </colgroup>
+          <thead>
+            <tr>
+              <th rowspan="2">班級</th><th rowspan="2">科目</th><th rowspan="2">教師</th>
+              <th colspan="2">上課地點</th><th>教學方式</th><th>上課氛圍</th><th rowspan="2">巡堂記錄</th>
+            </tr>
+            <tr>
+              <th class="p-subhead">教室(教)<br>戶外(戶)</th>
+              <th class="p-subhead">白板教室(板)<br>專科教室(科)</th>
+              <th class="p-subhead">實驗(作) 考試(考)<br>講解(講) 其他</th>
+              <th class="p-subhead">優 良 可 差</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="p-footer">
+          <div class="p-sign-item">${day} ${period}</div>
+          <div class="p-sign-item">巡堂人員：${officerHtml}</div>
+          <div class="p-sign-item">教務主任：</div>
+          <div class="p-sign-item">校長：</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function printSingleForm(mode, customRecord = null) {
+    const pageObj = {
+      date: customRecord ? customRecord.date : document.getElementById('patrolDate').value,
+      day: customRecord ? customRecord.day : document.getElementById('patrolDay').value,
+      period: customRecord ? customRecord.period : document.getElementById('patrolPeriod').value,
+      officer: customRecord ? customRecord.officer : document.getElementById('patrolOfficer').value,
+      entries: customRecord ? customRecord.entries : currentEntries,
+      signature: customRecord ? (customRecord.signature || '') : currentSignature,
+      mode
+    };
+    document.getElementById('print-area').innerHTML = buildPrintPageHTML(pageObj);
+    window.print();
+  }
+
+  function printWholeDayBlank() {
+    const date = document.getElementById('patrolDate').value;
+    const day = document.getElementById('patrolDay').value;
+    const periods = ['第1節','第2節','第3節','第4節','第5節','第6節','第7節','第8節'];
+    document.getElementById('print-area').innerHTML = periods.map(p => buildPrintPageHTML({
+      date, day, period: p, officer: '', signature: '',
+      entries: buildEntriesFromTimetable(day, p), mode: 'blank'
+    })).join('');
+    window.print();
+  }
+
+  // ==================== RECORDS & SEARCH ====================
+  function renderRecords() {
+    const fClass = document.getElementById('filterClass').value;
+    const fTeacher = document.getElementById('filterTeacher').value.trim();
+    const fAtm = document.getElementById('filterAtm').value;
+
+    const sessionBody = document.getElementById('sessionTableBody');
+    if (savedRecords.length === 0) {
+      sessionBody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">尚無已存檔的巡堂紀錄。</td></tr>`;
+    } else {
+      sessionBody.innerHTML = savedRecords.map((rec, idx) => {
+        let filled = 0, alerts = 0;
+        CLASS_ORDER.forEach(c => {
+          const e = rec.entries[c];
+          if (e && (e.loc || e.method || e.atm || e.note)) filled++;
+          if (e && (e.atm === '可' || e.atm === '差')) alerts++;
+        });
+        const sigBadge = rec.signature
+          ? `<span class="badge badge-優">✍️ 已螢幕簽名</span>`
+          : `<span style="font-size:0.78rem;color:var(--muted);">待紙本簽名</span>`;
+        return `
+          <tr>
+            <td><strong>${rec.date}</strong></td>
+            <td>${rec.day} ${rec.period}</td>
+            <td>${escapeHtml(rec.officer || '-')}</td>
+            <td>${sigBadge}</td>
+            <td>${filled} / ${CLASS_ORDER.length}</td>
+            <td>${alerts > 0 ? `<span class="badge badge-差">${alerts} 班</span>` : '<span style="color:var(--muted);">0</span>'}</td>
+            <td>
+              <div class="btn-group">
+                <button class="btn btn-outline btn-sm" onclick="loadRecordToEditor(${idx})">✏️ 編輯/簽名</button>
+                <button class="btn btn-primary btn-sm" onclick="printSingleForm('filled', savedRecords[${idx}])">🖨️ 列印/PDF</button>
+                <button class="btn btn-danger-outline btn-sm" onclick="deleteRecord(${idx})">刪除</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    let totalEntries = 0;
+    const atmCounts = { '優': 0, '良': 0, '可': 0, '差': 0 };
+    const detailRows = [];
+
+    savedRecords.forEach(rec => {
+      CLASS_ORDER.forEach(cls => {
+        const e = rec.entries[cls];
+        if (!e || !(e.loc || e.method || e.atm || e.note)) return;
+        if (fClass && cls !== fClass) return;
+        if (fTeacher && !(e.teacher || '').includes(fTeacher)) return;
+        if (fAtm && e.atm !== fAtm) return;
+        totalEntries++;
+        if (atmCounts[e.atm] !== undefined) atmCounts[e.atm]++;
+        detailRows.push({ rec, cls, e });
+      });
+    });
+
+    document.getElementById('recordStats').innerHTML = `
+      <div class="stat-box"><div class="stat-num">${savedRecords.length}</div><div class="stat-lbl">累計巡堂節數</div></div>
+      <div class="stat-box"><div class="stat-num">${totalEntries}</div><div class="stat-lbl">符合條件筆數</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--success);">${atmCounts['優']}</div><div class="stat-lbl">氛圍：優</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--info);">${atmCounts['良']}</div><div class="stat-lbl">氛圍：良</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--warn);">${atmCounts['可']}</div><div class="stat-lbl">氛圍：可</div></div>
+      <div class="stat-box"><div class="stat-num" style="color:var(--danger);">${atmCounts['差']}</div><div class="stat-lbl">氛圍：差</div></div>
+    `;
+
+    const detailBody = document.getElementById('detailTableBody');
+    detailBody.innerHTML = detailRows.length === 0
+      ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">無符合篩選條件的巡堂明細。</td></tr>`
+      : detailRows.map(({ rec, cls, e }) => `
+        <tr>
+          <td style="white-space:nowrap;">${rec.date}<br><small style="color:var(--muted);">${rec.day} ${rec.period}</small></td>
+          <td><strong>${cls}</strong></td>
+          <td>${escapeHtml(e.subject)}</td>
+          <td>${escapeHtml(e.teacher)}</td>
+          <td>${escapeHtml(e.loc)}</td>
+          <td>${escapeHtml(e.method)}</td>
+          <td>${e.atm ? `<span class="badge badge-${e.atm}">${e.atm}</span>` : ''}</td>
+          <td>${escapeHtml(e.note)}</td>
+        </tr>
+      `).join('');
+  }
+
+  function loadRecordToEditor(idx) {
+    const rec = savedRecords[idx];
+    document.getElementById('patrolDate').value = rec.date;
+    document.getElementById('patrolDay').value = rec.day;
+    document.getElementById('patrolPeriod').value = rec.period;
+    document.getElementById('patrolOfficer').value = rec.officer || '';
+    currentEntries = JSON.parse(JSON.stringify(rec.entries));
+    switchTab('patrol', document.querySelectorAll('.nav-tab')[0]);
+    setTimeout(() => {
+      resizeSigCanvas();
+      if (rec.signature) loadSignatureToCanvas(rec.signature);
+      else clearSignature();
+      saveDraft();
+    }, 50);
+    renderClassCards();
+    showToast(`已載入 ${rec.date} ${rec.day} ${rec.period} 紀錄`);
+  }
+
+  function deleteRecord(idx) {
+    if (!confirm('確定要刪除此節巡堂紀錄嗎？（僅刪除本機顯示，雲端試算表仍保留備份）')) return;
+    savedRecords.splice(idx, 1);
+    localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(savedRecords));
+    renderRecords();
+    showToast('已刪除該節本機紀錄');
+  }
+
+  function exportRecordsCSV() {
+    if (savedRecords.length === 0) { alert('目前尚無可匯出的紀錄'); return; }
+    const header = ['日期','星期','節次','巡堂人員','班級','科目','教師','上課地點','教學方式','上課氛圍','巡堂記錄'];
+    const lines = [header.join(',')];
+    savedRecords.forEach(rec => {
+      CLASS_ORDER.forEach(cls => {
+        const e = rec.entries[cls];
+        if (!e || !(e.loc || e.method || e.atm || e.note)) return;
+        const row = [rec.date, rec.day, rec.period, rec.officer, cls, e.subject, e.teacher, e.loc, e.method, e.atm, e.note]
+          .map(v => `"${String(v || '').replace(/"/g, '""')}"`);
+        lines.push(row.join(','));
+      });
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = `石榴國中巡堂總紀錄_${new Date().toISOString().slice(0,10)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // ==================== WEEKLY LOOKUP ====================
+  function onLookupModeChange() {
+    const mode = document.getElementById('lookupMode').value;
+    document.getElementById('lookupTeacherGroup').style.display = (mode === 'teacher') ? 'block' : 'none';
+    document.getElementById('lookupClassGroup').style.display = (mode === 'class') ? 'block' : 'none';
+    renderWeeklyLookup();
+  }
+
+  function renderWeeklyLookup() {
+    const mode = document.getElementById('lookupMode').value;
+    const wrap = document.getElementById('lookupResultWrap');
+    if (mode === 'teacher') {
+      const q = document.getElementById('lookupTeacherInput').value.trim();
+      if (!q) { wrap.innerHTML = `<p style="color:var(--muted);font-size:0.88rem;">請輸入或選擇教師姓名，即可查看該師一週課表。</p>`; return; }
+      let totalPeriods = 0;
+      const rows = PERIODS_LIST.map(p => {
+        const cells = DAYS_LIST.map(d => {
+          const slot = timetable[`${d}|${p}`] || {};
+          const matches = [];
+          CLASS_ORDER.forEach(cls => {
+            const info = slot[cls];
+            if (info && info.teacher && info.teacher.includes(q)) {
+              totalPeriods++;
+              const hint = CLASS_REVERSE_HINT[cls] ? `(${CLASS_REVERSE_HINT[cls]})` : '';
+              matches.push(`<strong>${cls}${hint}</strong><br>${escapeHtml(info.subject)}`);
+            }
+          });
+          return `<td>${matches.join('<hr style="margin:3px 0;border:none;border-top:1px dashed #cbd5e1;">')}</td>`;
+        }).join('');
+        return `<tr><th>${p}</th>${cells}</tr>`;
+      }).join('');
+      wrap.innerHTML = `<div style="margin-bottom:8px;font-size:0.86rem;color:var(--primary);font-weight:700;">「${escapeHtml(q)}」每週共 ${totalPeriods} 節</div><table class="data-table weekly-table"><thead><tr><th style="width:72px;">節次</th>${DAYS_LIST.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+    } else {
+      const cls = document.getElementById('lookupClassSelect').value;
+      const rows = PERIODS_LIST.map(p => {
+        const cells = DAYS_LIST.map(d => {
+          const info = (timetable[`${d}|${p}`] || {})[cls];
+          if (!info || (!info.subject && !info.teacher)) return '<td></td>';
+          return `<td><strong>${escapeHtml(info.subject)}</strong><br><span style="color:var(--muted);">${escapeHtml(info.teacher)}</span></td>`;
+        }).join('');
+        return `<tr><th>${p}</th>${cells}</tr>`;
+      }).join('');
+      const hint = CLASS_REVERSE_HINT[cls] ? ` (${CLASS_REVERSE_HINT[cls]})` : '';
+      wrap.innerHTML = `<div style="margin-bottom:8px;font-size:0.86rem;color:var(--primary);font-weight:700;">${cls} 班${hint} 一週課表</div><table class="data-table weekly-table"><thead><tr><th style="width:72px;">節次</th>${DAYS_LIST.map(d => `<th>${d}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>`;
+    }
+  }
+
+  // ==================== TIMETABLE IMPORT ====================
+  function renderTimetableInfo() {
+    const keys = Object.keys(timetable);
+    let totalSlots = 0; const tSet = new Set();
+    keys.forEach(k => Object.values(timetable[k]).forEach(i => { if (i.subject || i.teacher) totalSlots++; if (i.teacher) tSet.add(i.teacher); }));
+    document.getElementById('timetableSummary').innerHTML = `目前已載入 <strong>${keys.length}</strong> 個時段，共 <strong>${totalSlots}</strong> 筆排課、<strong>${tSet.size}</strong> 位教師。`;
+  }
+
+  function handleTimetableUpload(event) {
+    const file = event.target.files[0]; if (!file) return;
+    if (/\.(xlsx|xls)$/i.test(file.name)) {
+      if (typeof XLSX === 'undefined') { alert('離線狀態無法解析 Excel，請另存為 CSV 後上傳。'); event.target.value = ''; return; }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+          importRowsToTimetable(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' }));
+        } catch(err) { alert('Excel 解析失敗：' + err.message); }
+      };
+      reader.readAsArrayBuffer(file);
+    } else {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const lines = e.target.result.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim());
+        if (lines.length < 2) return;
+        const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, '').replace(/^\uFEFF/, ''));
+        const rows = lines.slice(1).map(l => {
+          const cols = l.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+          const obj = {}; headers.forEach((h, i) => obj[h] = cols[i] || ''); return obj;
+        });
+        importRowsToTimetable(rows);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+    event.target.value = '';
+  }
+
+  function importRowsToTimetable(rows) {
+    const newTT = {}; let count = 0;
+    rows.forEach(r => {
+      const rawCls = String(r['班級名稱'] || r['班級'] || '').trim();
+      const subj = String(r['科目名稱'] || r['科目'] || '').trim();
+      const rawDay = String(r['星期'] || '').trim();
+      const rawPeriod = String(r['節次'] || '').trim();
+      const teacher = String(r['教師名稱'] || r['教師'] || '').trim();
+      if (!rawCls || !rawDay || rawPeriod === '') return;
+      const cls = CLASS_ALIAS[rawCls] || rawCls;
+      const dayStr = DAY_NUM_MAP[Number(rawDay)] || (rawDay.startsWith('星期') ? rawDay : '星期' + rawDay);
+      const periodStr = rawPeriod.startsWith('第') ? rawPeriod : `第${rawPeriod}節`;
+      const key = `${dayStr}|${periodStr}`;
+      if (!newTT[key]) newTT[key] = {};
+      newTT[key][cls] = { subject: subj, teacher }; count++;
+    });
+    if (count === 0) { alert('無法辨識課表欄位'); return; }
+    timetable = newTT;
+    localStorage.setItem(STORAGE_KEYS.TIMETABLE, JSON.stringify(timetable));
+    refreshTeacherDatalist(); loadScheduleToCurrent(); renderClassCards(); renderTimetableInfo(); renderWeeklyLookup();
+    showToast(`✅ 成功更新全校課表（共 ${count} 筆）`);
+  }
+
+  function downloadTimetableCSV() {
+    const lines = ['班級名稱,科目名稱,星期,節次,教師名稱'];
+    const dayToNum = { '星期一': 1, '星期二': 2, '星期三': 3, '星期四': 4, '星期五': 5 };
+    Object.keys(timetable).forEach(k => {
+      const [day, period] = k.split('|');
+      Object.keys(timetable[k]).forEach(cls => {
+        const info = timetable[k][cls];
+        lines.push(`${cls},${info.subject},${dayToNum[day] || day},${period.replace(/[^0-9]/g, '')},${info.teacher}`);
+      });
+    });
+    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = '石榴國中_全校課表備份.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function resetBuiltinTimetable() {
+    if (!confirm('確定要還原為內建的 2026/12/05 全校課表嗎？')) return;
+    timetable = JSON.parse(JSON.stringify(BUILTIN_TIMETABLE));
+    localStorage.removeItem(STORAGE_KEYS.TIMETABLE);
+    refreshTeacherDatalist(); loadScheduleToCurrent(); renderClassCards(); renderTimetableInfo(); renderWeeklyLookup();
+    showToast('已還原內建全校課表');
+  }
+
+  // ==================== UTILS ====================
+  function switchTab(tabName, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    document.getElementById('floatingBar').style.display = (tabName === 'patrol') ? 'block' : 'none';
+    if (tabName === 'records') renderRecords();
+    if (tabName === 'settings') renderTimetableInfo();
+    if (tabName === 'lookup') renderWeeklyLookup();
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  }
+
+  init();
+</script>
+</body>
+</html>
