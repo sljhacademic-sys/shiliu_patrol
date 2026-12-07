@@ -444,6 +444,34 @@
   .badge-可 { background: var(--warn-bg); color: var(--warn); }
   .badge-差 { background: var(--danger-bg); color: var(--danger); }
 
+  
+  /* Officer Chips */
+  .officer-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .officer-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border: 1px solid #bfdbfe;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+  .officer-chip button {
+    background: transparent;
+    border: none;
+    color: var(--danger);
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 2px;
+    font-size: 0.88rem;
+    line-height: 1;
+  }
+  .share-action-list { display: flex; flex-direction: column; gap: 9px; margin-top: 12px; }
+  .share-action-list .btn { width: 100%; padding: 10px 14px; font-size: 0.92rem; }
+
   /* Toast & Modal */
   .toast {
     position: fixed;
@@ -642,8 +670,11 @@
           </select>
         </div>
         <div class="field-group">
-          <label>巡堂人員</label>
-          <input type="text" id="patrolOfficer" list="teacherDataList" placeholder="請輸入或選取姓名" oninput="saveDraft()">
+          <label style="display:flex; justify-content:space-between; align-items:center;">
+            <span>巡堂人員</span>
+            <a href="javascript:void(0)" onclick="openOfficerSettings()" style="color:var(--primary); text-decoration:none; font-size:0.75rem;">⚙️ 設定名單</a>
+          </label>
+          <select id="patrolOfficer" onchange="saveDraft()"></select>
         </div>
       </div>
 
@@ -795,6 +826,18 @@
 
   <!-- ==================== TAB 4: CLOUD SYNC & TIMETABLE ==================== -->
   <section id="tab-settings" class="tab-panel">
+    <div class="panel-card" id="officerSettingsCard">
+      <h3 style="margin:0 0 8px; font-size:1.05rem;">👥 巡堂人員名單設定</h3>
+      <p style="margin:0 0 10px; font-size:0.86rem; color:var(--muted);">
+        僅將需要排班巡堂的主任、組長或行政人員加入此名單，填報頁的「巡堂人員」下拉選單即只會顯示這些人員，避免從全校 60 位教師中翻找。
+      </p>
+      <div id="officerChipsWrap" class="officer-chips"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <input type="text" id="newOfficerInput" list="teacherDataList" placeholder="輸入姓名或從教師名單選取..." style="flex:1; min-width:180px; padding:8px 10px; border:1px solid var(--border); border-radius:7px; font-size:0.9rem; font-family:inherit;">
+        <button class="btn btn-primary" onclick="addOfficer()">➕ 新增巡堂人員</button>
+      </div>
+    </div>
+
     <div class="panel-card">
       <h3 style="margin:0 0 8px; font-size:1.05rem;">☁️ Google Sheets 雲端多人同步設定</h3>
       <p style="margin:0 0 10px; font-size:0.86rem; color:var(--muted);">
@@ -863,6 +906,26 @@
   </div>
 </div>
 
+
+<!-- Modal for LINE Share (2-step fresh user gesture for iOS Safari / Android Chrome) -->
+<div class="modal-backdrop no-print" id="lineShareModal">
+  <div class="modal-box">
+    <h3 class="modal-title">📤 分享巡堂記錄表到 LINE</h3>
+    <p id="lineShareStatus" style="font-size:0.86rem; color:var(--muted); margin:0 0 8px;">⏳ 正在產生 A4 PDF 檔案，請稍候...</p>
+    <div id="lineShareActions" class="share-action-list" style="display:none;">
+      <button type="button" class="btn btn-line" id="btnNativeSharePdf" onclick="triggerNativePdfShare()">📤 傳送 PDF 檔案到 LINE（手機推薦）</button>
+      <button type="button" class="btn btn-outline" onclick="shareTextSummaryToLine()">💬 傳送文字摘要到 LINE（免傳檔）</button>
+      <button type="button" class="btn btn-primary" onclick="downloadPreparedPdf()">📥 直接下載 PDF 檔案（電腦／備用）</button>
+    </div>
+    <p style="font-size:0.76rem; color:var(--muted); margin:10px 0 12px; line-height:1.45;">
+      💡 提示：若您是在 <strong>LINE 內建瀏覽器</strong>開啟本網頁而無法傳檔，請點右下角／右上角改用 <strong>Safari 或 Chrome</strong> 開啟，即可直接選擇 LINE 群組傳送 PDF。
+    </p>
+    <div class="btn-group" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeLineShareModal()">關閉</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast no-print" id="toast"></div>
 
 <!-- ==================== A4 PRINT AREA & PDF SANDBOX ==================== -->
@@ -892,8 +955,10 @@
     TIMETABLE: 'shiliu_patrol_timetable_v4',
     RECORDS: 'shiliu_patrol_records_v4',
     DRAFT: 'shiliu_patrol_draft_v4',
-    GAS_URL: 'shiliu_patrol_gas_url_v4'
+    GAS_URL: 'shiliu_patrol_gas_url_v4',
+    OFFICERS: 'shiliu_patrol_officers_v4'
   };
+  const DEFAULT_OFFICERS = ['校長', '教務主任', '學務主任', '總務主任', '輔導主任'];
 
   // Removed 白板教室 (only 教室, 戶外, 專科教室)
   const LOCATIONS = [
@@ -912,6 +977,11 @@
   const QUICK_NOTES = ['秩序良好', '學生專注', '學生趴睡', '臨時調代課', '空堂自習', '秩序待加強'];
 
   let timetable = {};
+  let patrolOfficers = [];
+  let preparedPdfBlob = null;
+  let preparedPdfFile = null;
+  let preparedPdfFilename = '';
+  let preparedShareText = '';
   let savedRecords = [];
   let currentEntries = {};
   let currentSignature = '';
@@ -964,6 +1034,10 @@
       const o2 = document.createElement('option'); o2.value = c; o2.textContent = c + ' 班' + hint; lookupClassEl.appendChild(o2);
     });
 
+    const storedOfficers = localStorage.getItem(STORAGE_KEYS.OFFICERS);
+    patrolOfficers = storedOfficers ? JSON.parse(storedOfficers) : [...DEFAULT_OFFICERS];
+    renderOfficerUI();
+
     refreshTeacherDatalist();
     initSignaturePad();
     updateCloudUI();
@@ -975,7 +1049,7 @@
         if (draft.date) document.getElementById('patrolDate').value = draft.date;
         if (draft.day) document.getElementById('patrolDay').value = draft.day;
         if (draft.period) document.getElementById('patrolPeriod').value = draft.period;
-        if (draft.officer) document.getElementById('patrolOfficer').value = draft.officer;
+        if (draft.officer) setOfficerSelectValue(draft.officer);
         currentEntries = draft.entries || buildEntriesFromTimetable(draft.day || '星期一', draft.period || '第1節');
         if (draft.signature) loadSignatureToCanvas(draft.signature);
       } catch(e) { jumpToCurrentSlot(true); }
@@ -1534,58 +1608,172 @@
     window.print();
   }
 
+  // ==================== PATROL OFFICERS MANAGEMENT ====================
+  function renderOfficerUI() {
+    // 1. Render dropdown in Tab 1
+    const sel = document.getElementById('patrolOfficer');
+    const prevVal = sel.value;
+    sel.innerHTML = '<option value="">-- 請選擇巡堂人員 --</option>' +
+      patrolOfficers.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+    if (prevVal && patrolOfficers.includes(prevVal)) sel.value = prevVal;
+
+    // 2. Render chips in Tab 4
+    const wrap = document.getElementById('officerChipsWrap');
+    if (patrolOfficers.length === 0) {
+      wrap.innerHTML = '<span style="font-size:0.84rem;color:var(--muted);">尚未設定巡堂人員，請由下方新增。</span>';
+    } else {
+      wrap.innerHTML = patrolOfficers.map((name, idx) => `
+        <span class="officer-chip">
+          ${escapeHtml(name)}
+          <button type="button" title="移除" onclick="removeOfficer(${idx})">✕</button>
+        </span>
+      `).join('');
+    }
+  }
+
+  function setOfficerSelectValue(val) {
+    const sel = document.getElementById('patrolOfficer');
+    if (val && !patrolOfficers.includes(val)) {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = val;
+      sel.appendChild(opt);
+    }
+    sel.value = val || '';
+  }
+
+  function addOfficer() {
+    const input = document.getElementById('newOfficerInput');
+    const name = input.value.trim();
+    if (!name) { showToast('請先輸入或選取姓名'); return; }
+    if (patrolOfficers.includes(name)) { showToast('此人員已在巡堂名單中'); return; }
+    patrolOfficers.push(name);
+    localStorage.setItem(STORAGE_KEYS.OFFICERS, JSON.stringify(patrolOfficers));
+    input.value = '';
+    renderOfficerUI();
+    showToast(`✅ 已新增巡堂人員：${name}`);
+  }
+
+  function removeOfficer(idx) {
+    const removed = patrolOfficers[idx];
+    patrolOfficers.splice(idx, 1);
+    localStorage.setItem(STORAGE_KEYS.OFFICERS, JSON.stringify(patrolOfficers));
+    renderOfficerUI();
+    showToast(`已移除：${removed}`);
+  }
+
+  function openOfficerSettings() {
+    switchTab('settings', document.querySelectorAll('.nav-tab')[3]);
+    document.getElementById('officerSettingsCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ==================== 2-STEP PDF SHARE TO LINE ====================
   async function sharePdfToLine(mode, customRecord = null) {
+    const pageObj = getPageDataObj(mode, customRecord);
+    preparedPdfFilename = `石榴國中巡堂表_${pageObj.date || '未指定日期'}_${pageObj.day}_${pageObj.period}.pdf`;
+    preparedPdfBlob = null;
+    preparedPdfFile = null;
+
+    // Build concise text summary for LINE text fallback
+    let filled = 0;
+    const alerts = [];
+    CLASS_ORDER.forEach(cls => {
+      const e = pageObj.entries[cls];
+      if (e && (e.loc || e.method || e.atm || e.note)) {
+        filled++;
+        if (e.atm === '可' || e.atm === '差' || e.note) {
+          alerts.push(`・${cls} ${e.subject || ''}(${e.teacher || ''})：${e.atm || '-'} ${e.note || ''}`.trim());
+        }
+      }
+    });
+    preparedShareText = [
+      `📋 石榴國中巡堂回報`,
+      `日期：${pageObj.date || '未填'} ${pageObj.day} ${pageObj.period}`,
+      `巡堂人員：${pageObj.officer || '未填'}`,
+      `已巡班數：${filled} / ${CLASS_ORDER.length} 班`,
+      alerts.length > 0 ? `【備註／關注班級】\n${alerts.join('\n')}` : `【狀況】各班上課秩序正常`
+    ].join('\n');
+
+    // Open modal immediately
+    const modal = document.getElementById('lineShareModal');
+    const statusEl = document.getElementById('lineShareStatus');
+    const actionsEl = document.getElementById('lineShareActions');
+    statusEl.textContent = '⏳ 正在產生 A4 PDF 檔案，請稍候...';
+    actionsEl.style.display = 'none';
+    modal.classList.add('open');
+
     if (typeof html2pdf === 'undefined') {
-      alert('PDF 產生元件尚未載入完成（或目前離線），請稍候重試或改用「列印核章表」另存 PDF。');
+      statusEl.textContent = '⚠️ 離線狀態無法產生 PDF，您仍可傳送文字摘要到 LINE。';
+      document.getElementById('btnNativeSharePdf').style.display = 'none';
+      actionsEl.style.display = 'flex';
       return;
     }
-    const pageObj = getPageDataObj(mode, customRecord);
-    const filename = `石榴國中巡堂表_${pageObj.date || '未指定日期'}_${pageObj.day}_${pageObj.period}.pdf`;
 
-    showToast('⏳ 正在產生 PDF 檔案，請稍候...');
     const sandbox = document.getElementById('pdf-render-sandbox');
     sandbox.innerHTML = buildPrintPageHTML(pageObj);
 
     try {
       const opt = {
         margin: [6, 6, 6, 6],
-        filename: filename,
+        filename: preparedPdfFilename,
         image: { type: 'jpeg', quality: 0.96 },
         html2canvas: { scale: 2, useCORS: true, letterRendering: true },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       };
+      preparedPdfBlob = await html2pdf().set(opt).from(sandbox.firstElementChild).outputPdf('blob');
+      preparedPdfFile = new File([preparedPdfBlob], preparedPdfFilename, { type: 'application/pdf' });
 
-      const pdfBlob = await html2pdf().set(opt).from(sandbox.firstElementChild).outputPdf('blob');
-      const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
-
-      // Mobile native share sheet (iOS Safari / Android Chrome -> pick LINE directly)
-      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-        await navigator.share({
-          files: [pdfFile],
-          title: `石榴國中巡堂記錄表 (${pageObj.date} ${pageObj.period})`,
-          text: `${pageObj.date} ${pageObj.day} ${pageObj.period} 巡堂記錄表（巡堂人員：${pageObj.officer || '未填'}）`
-        });
-        showToast('✅ 已開啟分享選單');
-      } else {
-        // Desktop fallback: download PDF directly
-        const url = URL.createObjectURL(pdfBlob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.click();
-        URL.revokeObjectURL(url);
-        showToast('📥 已下載 PDF 檔案，可直接拖曳傳送至 LINE！');
-      }
+      const canNativeShare = !!(navigator.canShare && navigator.canShare({ files: [preparedPdfFile] }));
+      document.getElementById('btnNativeSharePdf').style.display = canNativeShare ? 'inline-flex' : 'none';
+      statusEl.textContent = canNativeShare
+        ? '✅ PDF 檔案已準備完成！請點擊下方按鈕傳送至 LINE：'
+        : '✅ PDF 檔案已準備完成！（此裝置不支援直接呼叫 LINE 傳檔，請下載 PDF 或傳送文字摘要）';
+      actionsEl.style.display = 'flex';
     } catch (err) {
-      if (err && err.name === 'AbortError') {
-        showToast('已取消分享');
-      } else {
-        console.error('PDF share error:', err);
-        showToast('⚠️ PDF 產生失敗，請改用「列印核章表」');
-      }
+      console.error('PDF build error:', err);
+      statusEl.textContent = '⚠️ PDF 產生失敗，您可改用「傳送文字摘要到 LINE」或「列印核章表」。';
+      document.getElementById('btnNativeSharePdf').style.display = 'none';
+      actionsEl.style.display = 'flex';
     } finally {
       sandbox.innerHTML = '';
     }
+  }
+
+  async function triggerNativePdfShare() {
+    if (!preparedPdfFile) { showToast('PDF 尚未準備完成'); return; }
+    try {
+      await navigator.share({
+        files: [preparedPdfFile],
+        title: preparedPdfFilename,
+        text: preparedShareText
+      });
+      closeLineShareModal();
+    } catch (err) {
+      if (err && err.name !== 'AbortError') {
+        showToast('無法呼叫系統分享，已為您改為下載 PDF');
+        downloadPreparedPdf();
+      }
+    }
+  }
+
+  function shareTextSummaryToLine() {
+    const url = 'https://line.me/R/msg/text/?' + encodeURIComponent(preparedShareText);
+    window.open(url, '_blank');
+  }
+
+  function downloadPreparedPdf() {
+    if (!preparedPdfBlob) { showToast('尚無可下載的 PDF'); return; }
+    const url = URL.createObjectURL(preparedPdfBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = preparedPdfFilename;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('📥 已下載 PDF 檔案');
+  }
+
+  function closeLineShareModal() {
+    document.getElementById('lineShareModal').classList.remove('open');
   }
 
   // ==================== RECORDS & SEARCH ====================
@@ -1677,7 +1865,7 @@
     document.getElementById('patrolDate').value = rec.date;
     document.getElementById('patrolDay').value = rec.day;
     document.getElementById('patrolPeriod').value = rec.period;
-    document.getElementById('patrolOfficer').value = rec.officer || '';
+    setOfficerSelectValue(rec.officer || '');
     currentEntries = JSON.parse(JSON.stringify(rec.entries));
     switchTab('patrol', document.querySelectorAll('.nav-tab')[0]);
     setTimeout(() => {
