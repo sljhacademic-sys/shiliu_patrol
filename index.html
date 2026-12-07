@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>雲林縣立石榴國民中學｜班級與教師巡堂系統 v3</title>
+<title>雲林縣立石榴國民中學｜班級與教師巡堂系統</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js" defer></script>
 <style>
   :root {
     --primary: #1e40af;
@@ -17,6 +18,8 @@
     --border: #cbd5e1;
     --success: #15803d;
     --success-bg: #dcfce7;
+    --line-green: #06c755;
+    --line-green-hover: #05b34c;
     --info: #0369a1;
     --info-bg: #e0f2fe;
     --warn: #b45309;
@@ -119,15 +122,10 @@
   }
 
   /* Main Container */
-  .container {
-    max-width: 1140px;
-    margin: 14px auto;
-    padding: 0 12px;
-  }
+  .container { max-width: 1140px; margin: 14px auto; padding: 0 12px; }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
 
-  /* Card & Controls */
   .panel-card {
     background: var(--card);
     border-radius: var(--radius);
@@ -175,11 +173,7 @@
     padding-top: 10px;
     border-top: 1px dashed #e2e8f0;
   }
-  .btn-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 7px; }
   .btn {
     display: inline-flex;
     align-items: center;
@@ -199,6 +193,8 @@
   .btn-primary:hover { background: var(--primary-hover); }
   .btn-success { background: var(--success); color: #fff; }
   .btn-success:hover { background: #166534; }
+  .btn-line { background: var(--line-green); color: #fff; }
+  .btn-line:hover { background: var(--line-green-hover); }
   .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
   .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
   .btn-amber { background: #d97706; color: #fff; }
@@ -363,12 +359,7 @@
     overflow: hidden;
     touch-action: none;
   }
-  #sigCanvas {
-    display: block;
-    width: 100%;
-    height: 150px;
-    cursor: crosshair;
-  }
+  #sigCanvas { display: block; width: 100%; height: 150px; cursor: crosshair; }
   .sig-placeholder {
     position: absolute;
     inset: 0;
@@ -376,10 +367,12 @@
     align-items: center;
     justify-content: center;
     color: #cbd5e1;
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 600;
     pointer-events: none;
     user-select: none;
+    text-align: center;
+    padding: 0 12px;
   }
   .sig-status-pill {
     font-size: 0.78rem;
@@ -400,7 +393,7 @@
     background: rgba(255,255,255,0.96);
     backdrop-filter: blur(8px);
     border-top: 1px solid #cbd5e1;
-    padding: 10px 16px;
+    padding: 10px 14px;
     z-index: 40;
     box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
   }
@@ -413,7 +406,7 @@
     gap: 8px;
     flex-wrap: wrap;
   }
-  .draft-status { font-size: 0.8rem; color: var(--muted); }
+  .draft-status { font-size: 0.78rem; color: var(--muted); }
 
   /* Records & Lookup Tables */
   .stats-grid {
@@ -468,6 +461,7 @@
     transform: translateY(-10px);
     pointer-events: none;
     transition: all 0.25s;
+    max-width: 90vw;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
@@ -493,51 +487,101 @@
   .modal-title { font-size: 1.05rem; font-weight: 700; margin: 0 0 12px; }
 
   /* =========================================================
-     PRINT AREA (Exact A4 Portrait + Embedded Digital Signature)
+     SHARED A4 PAPER TABLE STYLES (Used by both Print & PDF)
      ========================================================= */
+  .paper-sheet {
+    width: 100%;
+    background: #fff;
+    color: #000;
+    font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", "Microsoft JhengHei", serif;
+  }
+  .paper-sheet .p-title {
+    text-align: center;
+    font-size: 17pt;
+    font-weight: 700;
+    letter-spacing: 2px;
+    margin: 0 0 4px;
+  }
+  .paper-sheet .p-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 11.5pt;
+    margin-bottom: 5px;
+    padding: 0 2px;
+  }
+  .paper-sheet .p-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 10pt;
+  }
+  .paper-sheet .p-table th, .paper-sheet .p-table td {
+    border: 1px solid #000;
+    text-align: center;
+    vertical-align: middle;
+    padding: 1.5px 2px;
+    word-break: break-word;
+  }
+  .paper-sheet .p-table th {
+    font-weight: 700;
+    background: #f8f8f8;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .paper-sheet .p-vhead {
+    font-size: 9pt;
+    line-height: 1.15;
+    font-weight: 400;
+    padding: 4px 1px !important;
+  }
+  .paper-sheet .p-table tbody tr { height: 8.3mm; }
+  .paper-sheet .p-check { font-size: 11.5pt; font-weight: 700; font-family: sans-serif; }
+  .paper-sheet .p-note-cell {
+    text-align: left !important;
+    padding-left: 4px !important;
+    font-size: 8.8pt;
+  }
+  .paper-sheet .p-footer {
+    margin-top: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11pt;
+    padding: 0 4px;
+  }
+  .paper-sheet .p-sign-item {
+    min-width: 24%;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .paper-sheet .p-sig-img {
+    height: 12mm;
+    max-width: 32mm;
+    object-fit: contain;
+    vertical-align: middle;
+    margin-top: -2mm;
+  }
+
   #print-area { display: none; }
+  #pdf-render-sandbox {
+    position: fixed;
+    left: -9999px;
+    top: 0;
+    width: 190mm;
+    background: #fff;
+    padding: 4mm;
+    z-index: -1;
+  }
 
   @media print {
-    @page { size: A4 portrait; margin: 10mm 11mm; }
+    @page { size: A4 portrait; margin: 9mm 10mm; }
     body { background: #fff !important; padding: 0 !important; margin: 0 !important; color: #000 !important; }
     .no-print { display: none !important; }
-    #print-area {
-      display: block !important;
-      width: 100%;
-      font-family: "DFKai-SB", "BiauKai", "標楷體", "Noto Serif TC", "Microsoft JhengHei", serif;
-      color: #000;
-    }
+    #print-area { display: block !important; width: 100%; }
     .print-page { page-break-after: always; break-after: page; }
     .print-page:last-child { page-break-after: auto; break-after: auto; }
-    .p-title { text-align: center; font-size: 18pt; font-weight: 700; letter-spacing: 2px; margin: 0 0 4px; }
-    .p-meta { display: flex; justify-content: space-between; align-items: flex-end; font-size: 11.5pt; margin-bottom: 5px; padding: 0 2px; }
-    .p-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5pt; }
-    .p-table th, .p-table td { border: 1px solid #000; text-align: center; vertical-align: middle; padding: 2px 3px; word-break: break-word; }
-    .p-table th { font-weight: 700; background: #f5f5f5 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .p-subhead { font-size: 8.5pt; line-height: 1.25; font-weight: 400; }
-    .p-table tbody tr { height: 8.6mm; }
-    .p-note-cell { text-align: left !important; padding-left: 5px !important; font-size: 9.2pt; }
-    .p-footer {
-      margin-top: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11.5pt;
-      padding: 0 4px;
-    }
-    .p-sign-item {
-      min-width: 24%;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .p-sig-img {
-      height: 13mm;
-      max-width: 34mm;
-      object-fit: contain;
-      vertical-align: middle;
-      margin-top: -2mm;
-    }
   }
 </style>
 </head>
@@ -557,7 +601,7 @@
   </div>
   <nav class="nav-tabs">
     <button class="nav-tab active" onclick="switchTab('patrol', this)">📝 巡堂填報</button>
-    <button class="nav-tab" onclick="switchTab('records', this)">📊 紀錄與列印</button>
+    <button class="nav-tab" onclick="switchTab('records', this)">📊 紀錄與分享</button>
     <button class="nav-tab" onclick="switchTab('lookup', this)">🔍 課表速查</button>
     <button class="nav-tab" onclick="switchTab('settings', this)">⚙️ 雲端與課表</button>
   </nav>
@@ -612,7 +656,8 @@
         <div class="btn-group">
           <button class="btn btn-outline" onclick="printSingleForm('blank')">🖨️ 列印空白表</button>
           <button class="btn btn-outline" onclick="printWholeDayBlank()">📑 整日空白表(1~8節)</button>
-          <button class="btn btn-primary" onclick="printSingleForm('filled')">🖨️ 匯出／列印核章表</button>
+          <button class="btn btn-primary" onclick="printSingleForm('filled')">🖨️ 列印核章表</button>
+          <button class="btn btn-line" onclick="sharePdfToLine('filled')">📤 分享 PDF 到 LINE</button>
         </div>
       </div>
     </div>
@@ -682,7 +727,7 @@
     </div>
 
     <div class="panel-card">
-      <h3 style="margin:0 0 10px; font-size:1rem;">🗂️ 已存檔巡堂節次（可直接列印核章表或另存 PDF）</h3>
+      <h3 style="margin:0 0 10px; font-size:1rem;">🗂️ 已存檔巡堂節次（可直接列印或分享 PDF 到 LINE）</h3>
       <div class="data-table-wrap">
         <table class="data-table">
           <thead>
@@ -753,15 +798,16 @@
     <div class="panel-card">
       <h3 style="margin:0 0 8px; font-size:1.05rem;">☁️ Google Sheets 雲端多人同步設定</h3>
       <p style="margin:0 0 10px; font-size:0.86rem; color:var(--muted);">
-        貼上部署好的 Google Apps Script 網頁應用程式網址（Web App URL），即可讓多位主任與行政人員在各自手機巡堂後，即時同步至同一份 Google 試算表，並於電腦端隨時列印核章。
+        系統會自動將學校網域網址（<code>/a/macros/.../s/</code>）轉換為標準公開存取格式（<code>/macros/s/</code>）以排除跨網域同步失敗問題。若仍無法同步，請確認 Apps Script 部署權限的「誰可以存取」已設為「<strong>所有人</strong>」。
       </p>
       <div class="field-group" style="margin-bottom:10px;">
         <label>Google Apps Script Web App URL</label>
         <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/...../exec">
       </div>
       <div class="btn-group">
-        <button class="btn btn-primary" onclick="saveGasSettings()">💾 儲存雲端網址並測試連線</button>
-        <button class="btn btn-outline" onclick="syncFromCloud()">🔄 立即從雲端拉取最新紀錄</button>
+        <button class="btn btn-primary" onclick="saveGasSettings()">💾 儲存並測試同步</button>
+        <button class="btn btn-outline" onclick="openGasUrlTest()">🔍 在新分頁測試後端網址</button>
+        <button class="btn btn-outline" onclick="syncFromCloud()">🔄 立即拉取雲端紀錄</button>
       </div>
     </div>
 
@@ -791,8 +837,8 @@
   <div class="floating-inner">
     <div class="draft-status" id="draftStatus">💾 本機自動暫存中</div>
     <div class="btn-group">
-      <button class="btn btn-outline btn-sm" onclick="printSingleForm('filled')">🖨️ 列印／存PDF</button>
-      <button class="btn btn-success" id="saveSessionBtn" onclick="saveCurrentSession()">✅ 儲存並同步紀錄</button>
+      <button class="btn btn-line btn-sm" onclick="sharePdfToLine('filled')">📤 分享PDF到LINE</button>
+      <button class="btn btn-success" id="saveSessionBtn" onclick="saveCurrentSession()">✅ 儲存並同步雲端</button>
     </div>
   </div>
 </div>
@@ -819,15 +865,13 @@
 
 <div class="toast no-print" id="toast"></div>
 
-<!-- ==================== A4 PRINT AREA ==================== -->
+<!-- ==================== A4 PRINT AREA & PDF SANDBOX ==================== -->
 <section id="print-area"></section>
+<div id="pdf-render-sandbox" class="no-print"></div>
 
 <script>
-  // =========================================================================
-  // 【部署前設定】將您的 Google Apps Script 網頁應用程式網址貼在下方引號中，
-  // 上傳至 GitHub Pages / Google Sites 後，所有行政人員手機即自動連線！
-  // =========================================================================
-  const DEFAULT_GAS_URL = "https://script.google.com/a/macros/mail.sljh.ylc.edu.tw/s/AKfycbzPNJXBtKbFqc4O3eSBTXIF_BsnpykZRC01CBAuqnLNTUtdicjVkkfUwQXSRfR8m5Ik/exec";
+  // Normalized public Web App URL (avoids Google Workspace SSO redirect CORS block)
+  const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbzPNJXBtKbFqc4O3eSBTXIF_BsnpykZRC01CBAuqnLNTUtdicjVkkfUwQXSRfR8m5Ik/exec";
 
   const CLASS_ORDER = [
     '901','902','903','904','905','906',
@@ -845,22 +889,23 @@
   const BUILTIN_TEACHERS = ["呂麗雪","周瑜鈞","廖怡雲","廖慧貞","廖麟偉","張君莉","張恬瑋","張隆欽","徐子芹","徐木貴","徐淑慧","徐美加","戴聘","施宛昀","施瑛琴","曾薰慧","李河順","杜唯楨","林孟璇","林晉旭","林柏青","林秉庠","林豐建","柯姳如","楊峰榮","楊芳琳","汪紅英","游黎郁","潘冠宇","潘鈺漢","王健誠","王惠足","王秋閔","簡文卿","莊景珽","葉佳韻","葉信良","蔡宜靜","蕭育婷","許心慈","許明容","許瑀倢","許總傳","郭如惠","郭安澤","郭秀雯","鍾千玉","鍾育潤","陳少軍","陳欣鴻","陳育萱","陳致仁","饒家瑜","高瑞駿","黃家畯","黃慈雯","黃柏凱","黃致維","黃譯萱","黃雅昱"];
 
   const STORAGE_KEYS = {
-    TIMETABLE: 'shiliu_patrol_timetable_v3',
-    RECORDS: 'shiliu_patrol_records_v3',
-    DRAFT: 'shiliu_patrol_draft_v3',
-    GAS_URL: 'shiliu_patrol_gas_url_v3'
+    TIMETABLE: 'shiliu_patrol_timetable_v4',
+    RECORDS: 'shiliu_patrol_records_v4',
+    DRAFT: 'shiliu_patrol_draft_v4',
+    GAS_URL: 'shiliu_patrol_gas_url_v4'
   };
 
+  // Removed 白板教室 (only 教室, 戶外, 專科教室)
   const LOCATIONS = [
-    { val: '教', label: '教(教室)' },
-    { val: '戶', label: '戶(戶外)' },
-    { val: '板', label: '板(白板)' },
-    { val: '科', label: '科(專科)' }
+    { val: '教', label: '教室' },
+    { val: '戶', label: '戶外' },
+    { val: '科', label: '專科教室' }
   ];
+  // Matched order in user's image: 講解, 考試, 實驗(作), 其他
   const METHODS = [
+    { val: '講', short: '講解' },
+    { val: '考', short: '考試' },
     { val: '實驗(作)', short: '實驗(作)' },
-    { val: '考', short: '考(考試)' },
-    { val: '講', short: '講(講解)' },
     { val: '其他', short: '其他' }
   ];
   const ATMOSPHERES = ['優', '良', '可', '差'];
@@ -869,15 +914,19 @@
   let timetable = {};
   let savedRecords = [];
   let currentEntries = {};
-  let currentSignature = ''; // base64 PNG dataURL
+  let currentSignature = '';
   let currentGradeFilter = 'ALL';
   let editingSubClass = null;
 
-  // Signature canvas state
   let sigCanvas, sigCtx, isDrawing = false, hasSigned = false;
 
+  function normalizeGasUrl(url) {
+    return (url || '').trim().replace(/https:\/\/script\.google\.com\/a\/macros\/[^\/]+\/s\//, 'https://script.google.com/macros/s/');
+  }
+
   function getGasUrl() {
-    return (localStorage.getItem(STORAGE_KEYS.GAS_URL) || DEFAULT_GAS_URL || '').trim();
+    const saved = localStorage.getItem(STORAGE_KEYS.GAS_URL);
+    return normalizeGasUrl(saved !== null ? saved : DEFAULT_GAS_URL);
   }
 
   function updateCloudUI() {
@@ -929,9 +978,7 @@
         if (draft.officer) document.getElementById('patrolOfficer').value = draft.officer;
         currentEntries = draft.entries || buildEntriesFromTimetable(draft.day || '星期一', draft.period || '第1節');
         if (draft.signature) loadSignatureToCanvas(draft.signature);
-      } catch(e) {
-        jumpToCurrentSlot(true);
-      }
+      } catch(e) { jumpToCurrentSlot(true); }
     } else {
       jumpToCurrentSlot(true);
     }
@@ -941,7 +988,6 @@
     renderTimetableInfo();
     renderWeeklyLookup();
 
-    // Auto-sync from cloud on load if configured
     if (getGasUrl()) syncFromCloud(true);
   }
 
@@ -962,17 +1008,13 @@
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       return { x: clientX - rect.left, y: clientY - rect.top };
     };
-
     const startDraw = (e) => {
       e.preventDefault();
       isDrawing = true;
       const pos = getPos(e);
       sigCtx.beginPath();
       sigCtx.moveTo(pos.x, pos.y);
-      if (!hasSigned) {
-        hasSigned = true;
-        updateSignatureStatusUI(true);
-      }
+      if (!hasSigned) { hasSigned = true; updateSignatureStatusUI(true); }
     };
     const moveDraw = (e) => {
       if (!isDrawing) return;
@@ -1036,7 +1078,7 @@
     const pill = document.getElementById('sigStatusPill');
     const ph = document.getElementById('sigPlaceholder');
     if (signed) {
-      pill.textContent = '✅ 已完成螢幕簽名（列印時自動帶入）';
+      pill.textContent = '✅ 已完成螢幕簽名（列印/PDF 自動帶入）';
       pill.classList.add('signed');
       ph.style.display = 'none';
     } else {
@@ -1052,34 +1094,40 @@
 
   // ==================== CLOUD SYNC (GAS) ====================
   function saveGasSettings() {
-    const url = document.getElementById('gasUrlInput').value.trim();
-    if (url && !url.startsWith('https://script.google.com/')) {
+    const raw = document.getElementById('gasUrlInput').value.trim();
+    if (raw && !raw.startsWith('https://script.google.com/')) {
       alert('請輸入正確的 Google Apps Script 網址（應以 https://script.google.com/ 開頭）');
       return;
     }
-    localStorage.setItem(STORAGE_KEYS.GAS_URL, url);
+    const clean = normalizeGasUrl(raw);
+    localStorage.setItem(STORAGE_KEYS.GAS_URL, clean);
     updateCloudUI();
-    if (url) {
-      syncFromCloud();
-    } else {
-      showToast('已切換回本機模式');
-    }
+    if (clean) syncFromCloud();
+    else showToast('已切換回本機模式');
+  }
+
+  function openGasUrlTest() {
+    const url = getGasUrl();
+    if (!url) { alert('請先輸入 Apps Script 網址'); return; }
+    window.open(url + '?action=list', '_blank');
   }
 
   async function pushRecordToCloud(recordObj) {
     const url = getGasUrl();
-    if (!url) return false;
+    if (!url) return { ok: false, reason: '未設定網址' };
     try {
       const res = await fetch(url, {
         method: 'POST',
+        redirect: 'follow',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'save', record: recordObj })
       });
-      const json = await res.json();
-      return json && json.status === 'ok';
+      const text = await res.text();
+      const json = JSON.parse(text);
+      return { ok: json && json.status === 'ok', reason: json.msg || '' };
     } catch (err) {
       console.error('Cloud push error:', err);
-      return false;
+      return { ok: false, reason: '權限不足或被學校帳號擋下（請確認部署設為「所有人」）' };
     }
   }
 
@@ -1091,21 +1139,21 @@
     }
     if (!silent) showToast('🔄 正在從雲端同步巡堂紀錄...');
     try {
-      const res = await fetch(url + '?action=list');
-      const json = await res.json();
+      const res = await fetch(url + '?action=list', { method: 'GET', redirect: 'follow' });
+      const text = await res.text();
+      const json = JSON.parse(text);
       if (json && json.status === 'ok' && Array.isArray(json.records)) {
-        // Merge cloud records with local records by session id
         const map = new Map();
         savedRecords.forEach(r => map.set(r.id, r));
         json.records.forEach(r => map.set(r.id, r));
         savedRecords = Array.from(map.values()).sort((a, b) => (b.date + b.period).localeCompare(a.date + a.period));
         localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(savedRecords));
         renderRecords();
-        if (!silent) showToast(`☁️ 同步完成！共 ${savedRecords.length} 節巡堂紀錄`);
+        if (!silent) showToast(`☁️ 同步成功！共 ${savedRecords.length} 節巡堂紀錄`);
       }
     } catch (err) {
       console.error('Cloud sync error:', err);
-      if (!silent) showToast('⚠️ 雲端同步失敗，目前顯示本機紀錄');
+      if (!silent) showToast('⚠️ 雲端同步失敗：請確認 Apps Script 存取權限已設為「所有人」');
     }
   }
 
@@ -1270,7 +1318,7 @@
     });
     saveDraft();
     renderClassCards();
-    showToast(`已為 ${count} 個有排課班級套用預設值（教／講／良）`);
+    showToast(`已為 ${count} 個有排課班級套用預設值（教室／講解／良）`);
   }
 
   function clearCurrentForm() {
@@ -1348,57 +1396,57 @@
 
     if (getGasUrl()) {
       showToast('☁️ 正在上傳至 Google 試算表...');
-      const ok = await pushRecordToCloud(recordObj);
-      showToast(ok ? `✅ 已儲存並同步至雲端（${date} ${period}）` : `⚠️ 本機已儲存，但雲端同步失敗（請檢查網路）`);
+      const res = await pushRecordToCloud(recordObj);
+      showToast(res.ok ? `✅ 已儲存並同步至雲端（${date} ${period}）` : `⚠️ 本機已儲存，雲端失敗：${res.reason}`);
     } else {
       showToast(`✅ 已儲存於本機（${date} ${day} ${period}）`);
     }
   }
 
-  // ==================== PRINTING (With Digital Signature or Blank for Paper Sign) ====================
+  // ==================== PRINTING & PDF SHARE TO LINE ====================
   function formatRocDate(isoDate) {
     if (!isoDate) return '___年___月___日';
     const [y, m, d] = isoDate.split('-').map(Number);
     return `${y - 1911} 年 ${m} 月 ${d} 日`;
   }
 
+  // Individual gridded columns matching user's exact layout (without 白板教室)
   function buildPrintPageHTML({ date, day, period, officer, entries, signature, mode }) {
     const dateText = (mode === 'blank' && !date) ? '___年___月___日' : formatRocDate(date);
     let officerHtml = '';
     if (mode === 'filled') {
-      if (signature) {
-        officerHtml = `<img src="${signature}" class="p-sig-img" alt="巡堂人員簽名">`;
-      } else {
-        officerHtml = escapeHtml(officer || '');
-      }
+      officerHtml = signature
+        ? `<img src="${signature}" class="p-sig-img" alt="巡堂人員簽名">`
+        : escapeHtml(officer || '');
     }
+
+    const chk = (cond) => (mode === 'filled' && cond) ? '✓' : '';
 
     const rowsHtml = CLASS_ORDER.map(cls => {
       const e = entries[cls] || { subject:'', teacher:'', loc:'', method:'', atm:'', note:'' };
-      let locCol1 = '', locCol2 = '', methodTxt = '', atmTxt = '', noteTxt = '';
-      if (mode === 'filled') {
-        if (e.loc === '教' || e.loc === '戶') locCol1 = e.loc;
-        if (e.loc === '板' || e.loc === '科') locCol2 = e.loc;
-        methodTxt = e.method || '';
-        atmTxt = e.atm || '';
-        noteTxt = e.note || '';
-      }
       return `
         <tr>
           <td><strong>${cls}</strong></td>
           <td>${escapeHtml(e.subject)}</td>
           <td>${escapeHtml(e.teacher)}</td>
-          <td>${escapeHtml(locCol1)}</td>
-          <td>${escapeHtml(locCol2)}</td>
-          <td>${escapeHtml(methodTxt)}</td>
-          <td><strong>${escapeHtml(atmTxt)}</strong></td>
-          <td class="p-note-cell">${escapeHtml(noteTxt)}</td>
+          <td class="p-check">${chk(e.loc === '教')}</td>
+          <td class="p-check">${chk(e.loc === '戶')}</td>
+          <td class="p-check">${chk(e.loc === '科')}</td>
+          <td class="p-check">${chk(e.method === '講')}</td>
+          <td class="p-check">${chk(e.method === '考')}</td>
+          <td class="p-check">${chk(e.method === '實驗(作)')}</td>
+          <td class="p-check">${chk(e.method === '其他')}</td>
+          <td class="p-check">${chk(e.atm === '優')}</td>
+          <td class="p-check">${chk(e.atm === '良')}</td>
+          <td class="p-check">${chk(e.atm === '可')}</td>
+          <td class="p-check">${chk(e.atm === '差')}</td>
+          <td class="p-note-cell">${mode === 'filled' ? escapeHtml(e.note || '') : ''}</td>
         </tr>
       `;
     }).join('');
 
     return `
-      <div class="print-page">
+      <div class="print-page paper-sheet">
         <div class="p-title">雲林縣立石榴國民中學巡堂記錄表</div>
         <div class="p-meta">
           <div>${dateText}</div>
@@ -1406,20 +1454,44 @@
         </div>
         <table class="p-table">
           <colgroup>
-            <col style="width: 7%;"><col style="width: 9%;"><col style="width: 10%;">
-            <col style="width: 9%;"><col style="width: 10%;"><col style="width: 14%;">
-            <col style="width: 10%;"><col style="width: 31%;">
+            <col style="width: 6.5%;">
+            <col style="width: 9%;">
+            <col style="width: 9.5%;">
+            <col style="width: 4.3%;">
+            <col style="width: 4.3%;">
+            <col style="width: 4.8%;">
+            <col style="width: 4.3%;">
+            <col style="width: 4.3%;">
+            <col style="width: 4.8%;">
+            <col style="width: 4.3%;">
+            <col style="width: 4.1%;">
+            <col style="width: 4.1%;">
+            <col style="width: 4.1%;">
+            <col style="width: 4.1%;">
+            <col style="width: 27.5%;">
           </colgroup>
           <thead>
             <tr>
-              <th rowspan="2">班級</th><th rowspan="2">科目</th><th rowspan="2">教師</th>
-              <th colspan="2">上課地點</th><th>教學方式</th><th>上課氛圍</th><th rowspan="2">巡堂記錄</th>
+              <th rowspan="2">班級</th>
+              <th rowspan="2">科目</th>
+              <th rowspan="2">教師</th>
+              <th colspan="3">上課地點</th>
+              <th colspan="4">教學方式</th>
+              <th colspan="4">上課氛圍</th>
+              <th rowspan="2">巡堂記錄</th>
             </tr>
             <tr>
-              <th class="p-subhead">教室(教)<br>戶外(戶)</th>
-              <th class="p-subhead">白板教室(板)<br>專科教室(科)</th>
-              <th class="p-subhead">實驗(作) 考試(考)<br>講解(講) 其他</th>
-              <th class="p-subhead">優 良 可 差</th>
+              <th class="p-vhead">教<br>室</th>
+              <th class="p-vhead">戶<br>外</th>
+              <th class="p-vhead">專<br>科<br>教<br>室</th>
+              <th class="p-vhead">講<br>解</th>
+              <th class="p-vhead">考<br>試</th>
+              <th class="p-vhead">實<br>驗<br>︵<br>作<br>︶</th>
+              <th class="p-vhead">其<br>他</th>
+              <th class="p-vhead">優</th>
+              <th class="p-vhead">良</th>
+              <th class="p-vhead">可</th>
+              <th class="p-vhead">差</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -1434,8 +1506,8 @@
     `;
   }
 
-  function printSingleForm(mode, customRecord = null) {
-    const pageObj = {
+  function getPageDataObj(mode, customRecord = null) {
+    return {
       date: customRecord ? customRecord.date : document.getElementById('patrolDate').value,
       day: customRecord ? customRecord.day : document.getElementById('patrolDay').value,
       period: customRecord ? customRecord.period : document.getElementById('patrolPeriod').value,
@@ -1444,7 +1516,10 @@
       signature: customRecord ? (customRecord.signature || '') : currentSignature,
       mode
     };
-    document.getElementById('print-area').innerHTML = buildPrintPageHTML(pageObj);
+  }
+
+  function printSingleForm(mode, customRecord = null) {
+    document.getElementById('print-area').innerHTML = buildPrintPageHTML(getPageDataObj(mode, customRecord));
     window.print();
   }
 
@@ -1457,6 +1532,60 @@
       entries: buildEntriesFromTimetable(day, p), mode: 'blank'
     })).join('');
     window.print();
+  }
+
+  async function sharePdfToLine(mode, customRecord = null) {
+    if (typeof html2pdf === 'undefined') {
+      alert('PDF 產生元件尚未載入完成（或目前離線），請稍候重試或改用「列印核章表」另存 PDF。');
+      return;
+    }
+    const pageObj = getPageDataObj(mode, customRecord);
+    const filename = `石榴國中巡堂表_${pageObj.date || '未指定日期'}_${pageObj.day}_${pageObj.period}.pdf`;
+
+    showToast('⏳ 正在產生 PDF 檔案，請稍候...');
+    const sandbox = document.getElementById('pdf-render-sandbox');
+    sandbox.innerHTML = buildPrintPageHTML(pageObj);
+
+    try {
+      const opt = {
+        margin: [6, 6, 6, 6],
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      const pdfBlob = await html2pdf().set(opt).from(sandbox.firstElementChild).outputPdf('blob');
+      const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+      // Mobile native share sheet (iOS Safari / Android Chrome -> pick LINE directly)
+      if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+        await navigator.share({
+          files: [pdfFile],
+          title: `石榴國中巡堂記錄表 (${pageObj.date} ${pageObj.period})`,
+          text: `${pageObj.date} ${pageObj.day} ${pageObj.period} 巡堂記錄表（巡堂人員：${pageObj.officer || '未填'}）`
+        });
+        showToast('✅ 已開啟分享選單');
+      } else {
+        // Desktop fallback: download PDF directly
+        const url = URL.createObjectURL(pdfBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('📥 已下載 PDF 檔案，可直接拖曳傳送至 LINE！');
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        showToast('已取消分享');
+      } else {
+        console.error('PDF share error:', err);
+        showToast('⚠️ PDF 產生失敗，請改用「列印核章表」');
+      }
+    } finally {
+      sandbox.innerHTML = '';
+    }
   }
 
   // ==================== RECORDS & SEARCH ====================
@@ -1489,8 +1618,9 @@
             <td>${alerts > 0 ? `<span class="badge badge-差">${alerts} 班</span>` : '<span style="color:var(--muted);">0</span>'}</td>
             <td>
               <div class="btn-group">
-                <button class="btn btn-outline btn-sm" onclick="loadRecordToEditor(${idx})">✏️ 編輯/簽名</button>
-                <button class="btn btn-primary btn-sm" onclick="printSingleForm('filled', savedRecords[${idx}])">🖨️ 列印/PDF</button>
+                <button class="btn btn-outline btn-sm" onclick="loadRecordToEditor(${idx})">✏️ 編輯</button>
+                <button class="btn btn-primary btn-sm" onclick="printSingleForm('filled', savedRecords[${idx}])">🖨️ 列印</button>
+                <button class="btn btn-line btn-sm" onclick="sharePdfToLine('filled', savedRecords[${idx}])">📤 分享PDF</button>
                 <button class="btn btn-danger-outline btn-sm" onclick="deleteRecord(${idx})">刪除</button>
               </div>
             </td>
@@ -1739,7 +1869,7 @@
     const el = document.getElementById('toast');
     el.textContent = msg; el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
   }
 
   init();
