@@ -890,18 +890,39 @@
 <div class="modal-backdrop no-print" id="subModal">
   <div class="modal-box">
     <h3 class="modal-title" id="subModalTitle">臨時調代課微調</h3>
-    <p style="font-size:0.82rem; color:var(--muted); margin:0 0 12px;">此修改僅套用於「本次巡堂紀錄」，不會影響原本的固定全校課表。</p>
+    <p style="font-size:0.82rem; color:var(--muted); margin:0 0 10px;">此修改僅套用於「本次巡堂紀錄」，不會影響原本的固定全校課表。</p>
+
+    <div class="field-group" style="margin-bottom:10px;">
+      <label>調代課類型</label>
+      <div class="seg-group">
+        <button type="button" class="seg-btn active" id="subModeSameBtn" onclick="setSubMode('same')">同科調代課</button>
+        <button type="button" class="seg-btn" id="subModeCrossBtn" onclick="setSubMode('cross')">非同科代課</button>
+      </div>
+    </div>
+
     <div class="field-group" style="margin-bottom:10px;">
       <label>實際上課科目</label>
-      <input type="text" id="subSubjectInput" placeholder="例如：自習、國文">
+      <select id="subSubjectSelect" onchange="onSubSubjectChange()"></select>
+      <input type="text" id="subSubjectCustom" placeholder="請輸入自訂科目名稱..." style="display:none; margin-top:6px;">
     </div>
-    <div class="field-group" style="margin-bottom:14px;">
-      <label>實際任課／代課教師</label>
-      <input type="text" id="subTeacherInput" list="teacherDataList" placeholder="例如：王小明(代)">
+
+    <div class="field-group" style="margin-bottom:10px;">
+      <label id="subTeacherLabel">實際任課／代課教師（依科目對應）</label>
+      <select id="subTeacherSelect" onchange="onSubTeacherSelectChange()"></select>
+      <input type="text" id="subTeacherCustom" list="teacherDataList" placeholder="請輸入代課教師姓名..." style="display:none; margin-top:6px;">
     </div>
-    <div class="btn-group" style="justify-content:flex-end;">
-      <button class="btn btn-outline" onclick="closeSubModal()">取消</button>
-      <button class="btn btn-primary" onclick="confirmSubModal()">套用微調</button>
+
+    <div style="margin-bottom:14px; font-size:0.84rem; display:flex; align-items:center; gap:6px;">
+      <input type="checkbox" id="subMarkTag" style="width:auto; margin:0;">
+      <label for="subMarkTag" style="margin:0; cursor:pointer; color:var(--text);">在教師姓名後方加註「(代)」</label>
+    </div>
+
+    <div class="btn-group" style="justify-content:space-between; width:100%;">
+      <button type="button" class="btn btn-outline btn-sm" onclick="restoreOriginalSlot()">🔄 還原原課表</button>
+      <div class="btn-group">
+        <button type="button" class="btn btn-outline" onclick="closeSubModal()">取消</button>
+        <button type="button" class="btn btn-primary" onclick="confirmSubModal()">套用微調</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1446,20 +1467,167 @@
     showToast('已清空本節填報內容');
   }
 
+  let currentSubMode = 'same'; // 'same' | 'cross'
+
+  function getSubjectTeacherMap() {
+    const map = {};
+    const allTeachers = new Set(BUILTIN_TEACHERS);
+    Object.values(timetable).forEach(slot => {
+      Object.values(slot).forEach(info => {
+        const s = (info.subject || '').trim();
+        const t = (info.teacher || '').trim();
+        if (t) allTeachers.add(t);
+        if (s) {
+          if (!map[s]) map[s] = new Set();
+          if (t) map[s].add(t);
+        }
+      });
+    });
+    return { map, allTeachers: Array.from(allTeachers).sort((a, b) => a.localeCompare(b, 'zh-TW')) };
+  }
+
+  function populateSubSubjectOptions(selectedSubj) {
+    const { map } = getSubjectTeacherMap();
+    const subjects = Object.keys(map).sort((a, b) => a.localeCompare(b, 'zh-TW'));
+    if (!subjects.includes('自習')) subjects.unshift('自習');
+
+    const sel = document.getElementById('subSubjectSelect');
+    sel.innerHTML = '<option value="">-- 請選擇科目 --</option>' +
+      subjects.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('') +
+      '<option value="__CUSTOM__">✏️ 其他（手動輸入）</option>';
+
+    const customInput = document.getElementById('subSubjectCustom');
+    if (selectedSubj && subjects.includes(selectedSubj)) {
+      sel.value = selectedSubj;
+      customInput.style.display = 'none';
+      customInput.value = '';
+    } else if (selectedSubj) {
+      sel.value = '__CUSTOM__';
+      customInput.style.display = 'block';
+      customInput.value = selectedSubj;
+    } else {
+      sel.value = '';
+      customInput.style.display = 'none';
+      customInput.value = '';
+    }
+  }
+
+  function populateSubTeacherOptions(selectedTeacher) {
+    const { map, allTeachers } = getSubjectTeacherMap();
+    const subjVal = document.getElementById('subSubjectSelect').value;
+    const sel = document.getElementById('subTeacherSelect');
+    const customInput = document.getElementById('subTeacherCustom');
+    const labelEl = document.getElementById('subTeacherLabel');
+
+    let list = [];
+    if (currentSubMode === 'same' && subjVal && subjVal !== '__CUSTOM__' && map[subjVal] && map[subjVal].size > 0) {
+      list = Array.from(map[subjVal]).sort((a, b) => a.localeCompare(b, 'zh-TW'));
+      labelEl.textContent = `實際任課／代課教師（${subjVal} 科教師，共 ${list.length} 位）`;
+    } else {
+      list = allTeachers;
+      labelEl.textContent = currentSubMode === 'cross'
+        ? `代課教師姓名（非同科，顯示全校 ${list.length} 位教師）`
+        : `實際任課／代課教師（顯示全校 ${list.length} 位教師）`;
+    }
+
+    sel.innerHTML = '<option value="">-- 請選擇教師 --</option>' +
+      list.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('') +
+      '<option value="__CUSTOM__">✏️ 其他／外聘代課教師（手動輸入）</option>';
+
+    const cleanTeacher = (selectedTeacher || '').replace(/\(代\)$/, '').trim();
+    if (cleanTeacher && list.includes(cleanTeacher)) {
+      sel.value = cleanTeacher;
+      customInput.style.display = 'none';
+      customInput.value = '';
+    } else if (cleanTeacher) {
+      sel.value = '__CUSTOM__';
+      customInput.style.display = 'block';
+      customInput.value = cleanTeacher;
+    } else {
+      sel.value = '';
+      customInput.style.display = 'none';
+      customInput.value = '';
+    }
+  }
+
+  function setSubMode(mode) {
+    currentSubMode = mode;
+    document.getElementById('subModeSameBtn').classList.toggle('active', mode === 'same');
+    document.getElementById('subModeCrossBtn').classList.toggle('active', mode === 'cross');
+    const currentT = document.getElementById('subTeacherSelect').value === '__CUSTOM__'
+      ? document.getElementById('subTeacherCustom').value
+      : document.getElementById('subTeacherSelect').value;
+    populateSubTeacherOptions(currentT);
+  }
+
+  function onSubSubjectChange() {
+    const val = document.getElementById('subSubjectSelect').value;
+    const customInput = document.getElementById('subSubjectCustom');
+    customInput.style.display = (val === '__CUSTOM__') ? 'block' : 'none';
+    if (val === '__CUSTOM__') customInput.focus();
+    const currentT = document.getElementById('subTeacherSelect').value === '__CUSTOM__'
+      ? document.getElementById('subTeacherCustom').value
+      : document.getElementById('subTeacherSelect').value;
+    populateSubTeacherOptions(currentT);
+  }
+
+  function onSubTeacherSelectChange() {
+    const val = document.getElementById('subTeacherSelect').value;
+    const customInput = document.getElementById('subTeacherCustom');
+    customInput.style.display = (val === '__CUSTOM__') ? 'block' : 'none';
+    if (val === '__CUSTOM__') customInput.focus();
+  }
+
   function openSubModal(cls) {
     editingSubClass = cls;
     const e = currentEntries[cls];
     document.getElementById('subModalTitle').textContent = `${cls} 班｜臨時調代課微調`;
-    document.getElementById('subSubjectInput').value = e.subject;
-    document.getElementById('subTeacherInput').value = e.teacher;
+    currentSubMode = 'same';
+    document.getElementById('subModeSameBtn').classList.add('active');
+    document.getElementById('subModeCrossBtn').classList.remove('active');
+    document.getElementById('subMarkTag').checked = (e.teacher || '').endsWith('(代)');
+
+    populateSubSubjectOptions(e.subject || '');
+    populateSubTeacherOptions(e.teacher || '');
     document.getElementById('subModal').classList.add('open');
   }
+
+  function restoreOriginalSlot() {
+    if (!editingSubClass) return;
+    const day = document.getElementById('patrolDay').value;
+    const period = document.getElementById('patrolPeriod').value;
+    const orig = ((timetable[`${day}|${period}`] || {})[editingSubClass]) || { subject: '', teacher: '' };
+    const e = currentEntries[editingSubClass];
+    e.subject = orig.subject || '';
+    e.teacher = orig.teacher || '';
+    e.overridden = false;
+    closeSubModal();
+    saveDraft();
+    renderClassCards();
+    showToast(`已還原 ${editingSubClass} 班原課表`);
+  }
+
   function closeSubModal() { document.getElementById('subModal').classList.remove('open'); editingSubClass = null; }
+
   function confirmSubModal() {
     if (!editingSubClass) return;
+    const subjSel = document.getElementById('subSubjectSelect').value;
+    const finalSubj = (subjSel === '__CUSTOM__')
+      ? document.getElementById('subSubjectCustom').value.trim()
+      : subjSel;
+
+    const teacherSel = document.getElementById('subTeacherSelect').value;
+    let finalTeacher = (teacherSel === '__CUSTOM__')
+      ? document.getElementById('subTeacherCustom').value.trim()
+      : teacherSel;
+
+    if (finalTeacher && document.getElementById('subMarkTag').checked && !finalTeacher.endsWith('(代)')) {
+      finalTeacher += '(代)';
+    }
+
     const e = currentEntries[editingSubClass];
-    e.subject = document.getElementById('subSubjectInput').value.trim();
-    e.teacher = document.getElementById('subTeacherInput').value.trim();
+    e.subject = finalSubj;
+    e.teacher = finalTeacher;
     e.overridden = true;
     closeSubModal();
     saveDraft();
